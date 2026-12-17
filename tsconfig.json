@@ -3,10 +3,21 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["supabase/functions/_shared/**/*.ts"],
+  "include": [
+    "supabase/functions/_shared/**/*.ts"
+  ],
   "exclude": [
     "supabase/functions/_shared/adminRest.ts",
     "supabase/functions/_shared/githubApp.ts",
-    "supabase/functions/_shared/githubApp_test.ts"
+    "supabase/functions/_shared/githubApp_test.ts",
+    "supabase/functions/_shared/oidc.ts",
+    "supabase/functions/_shared/redaction.ts",
+    "supabase/functions/_shared/schema/envelope.ts",
+    "supabase/functions/_shared/scanners/gitleaks.ts",
+    "supabase/functions/_shared/scanners/semgrep.ts",
+    "supabase/functions/_shared/scanners/gitleaks_test.ts",
+    "supabase/functions/_shared/scanners/semgrep_test.ts",
+    "supabase/functions/_shared/oidc_test.ts",
+    "supabase/functions/_shared/redaction_test.ts"
   ]
 }
