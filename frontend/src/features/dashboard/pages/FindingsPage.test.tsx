@@ -22,6 +22,10 @@ vi.mock("../../organisations/OrganisationProvider", () => ({
   }),
 }));
 
+vi.mock("../../../lib/queries/ai", () => ({
+  askAssistant: vi.fn().mockResolvedValue({ mode: "local", answer: "guidance", finding_id: "x" }),
+}));
+
 vi.mock("../../../lib/queries/findings", () => ({
   listFindings: vi.fn().mockResolvedValue([]),
   transitionFinding: vi.fn(),

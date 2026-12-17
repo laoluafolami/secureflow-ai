@@ -21,6 +21,8 @@
     "supabase/functions/_shared/redaction_test.ts",
     "supabase/functions/_shared/policy/evaluator.ts",
     "supabase/functions/_shared/policy/sarif.ts",
-    "supabase/functions/_shared/policy/evaluator_test.ts"
+    "supabase/functions/_shared/policy/evaluator_test.ts",
+    "supabase/functions/_shared/ai/assistant.ts",
+    "supabase/functions/_shared/ai/assistant_test.ts"
   ]
 }

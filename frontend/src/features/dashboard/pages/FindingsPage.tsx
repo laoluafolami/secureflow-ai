@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { Button } from "../../../components/Button";
+import { AiAssistantPanel } from "../../assistant/AiAssistantPanel";
 import { FindingsPanel } from "../../findings/FindingsPanel";
 import { IconClose, IconFinding, IconSearch } from "../../../components/icons";
 import { DetailDrawer } from "../components/DetailDrawer";
@@ -73,6 +74,8 @@ export function FindingsPage() {
       />
 
       <FindingsPanel />
+
+      <AiAssistantPanel />
 
       <DemoNotice>
         Example findings. Rule ids and file paths are illustrative; no scanner has
