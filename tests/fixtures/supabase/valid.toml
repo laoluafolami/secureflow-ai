@@ -10,6 +10,12 @@ verify_jwt = false
 [functions.github-webhook]
 verify_jwt = false
 
+[functions.github-install]
+verify_jwt = false
+
+[functions.github-install-callback]
+verify_jwt = false
+
 [functions.queue-worker]
 verify_jwt = false
 

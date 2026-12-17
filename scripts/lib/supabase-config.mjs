@@ -9,6 +9,11 @@ export const EXPECTED_FUNCTIONS = Object.freeze({
   "ingest-token": false,
   "ingest-scan": false,
   "github-webhook": false,
+  // GitHub App install start verifies the user JWT in-function (like
+  // ai-assist); the callback hop has no user session, so the signed
+  // single-use state is its credential.
+  "github-install": false,
+  "github-install-callback": false,
   "queue-worker": false,
   "admin-maintenance": false,
   "ai-assist": true,
@@ -34,7 +39,7 @@ export function validateSupabaseConfig(config) {
     Array.isArray(functions)
   ) {
     return [
-      "functions is missing; expected exactly seven [functions.<name>] tables",
+      "functions is missing; expected exactly nine [functions.<name>] tables",
     ];
   }
 

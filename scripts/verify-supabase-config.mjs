@@ -28,5 +28,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `Supabase configuration valid: seven functions with the approved verify_jwt flags; app schema not exposed (${configPath}).`,
+  `Supabase configuration valid: nine functions with the approved verify_jwt flags; app schema not exposed (${configPath}).`,
 );

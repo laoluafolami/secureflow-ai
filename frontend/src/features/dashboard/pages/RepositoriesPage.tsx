@@ -11,6 +11,7 @@ import {
   ScanStatusBadge,
 } from "../components/primitives";
 import { previewRepositories, severityLabels, type Severity } from "../data/previewData";
+import { ProjectsPanel } from "../../../features/projects/ProjectsPanel";
 
 type DataMode = "preview" | "empty";
 
@@ -33,6 +34,8 @@ export function RepositoriesPage() {
         description="Repository coverage, branch tracking and the latest scanner result for each project."
         aside={<PreviewBadge />}
       />
+
+      <ProjectsPanel />
 
       <div className="repo-toolbar">
         <div className="segmented" role="group" aria-label="Repository data mode">

@@ -3,5 +3,10 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["supabase/functions/_shared/**/*.ts"]
+  "include": ["supabase/functions/_shared/**/*.ts"],
+  "exclude": [
+    "supabase/functions/_shared/adminRest.ts",
+    "supabase/functions/_shared/githubApp.ts",
+    "supabase/functions/_shared/githubApp_test.ts"
+  ]
 }

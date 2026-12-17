@@ -54,6 +54,16 @@ verify_jwt = false
 [functions.github-webhook]
 verify_jwt = false
 
+# Install start requires a genuine user JWT (verified in-function, like
+# ai-assist) because it must bind state to the calling user + organisation.
+[functions.github-install]
+verify_jwt = false
+
+# GitHub redirects here with the single-use state; no user session exists
+# on this hop, so the platform JWT check is off and state is the credential.
+[functions.github-install-callback]
+verify_jwt = false
+
 [functions.queue-worker]
 verify_jwt = false
 

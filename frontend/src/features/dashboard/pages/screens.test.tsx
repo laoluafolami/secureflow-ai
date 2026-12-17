@@ -1,12 +1,46 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { OverviewPage } from "./OverviewPage";
 import { RemediationPage } from "./RemediationPage";
 import { RepositoriesPage } from "./RepositoriesPage";
 import { ScansPage } from "./ScansPage";
+
+
+vi.mock("../../organisations/OrganisationProvider", () => ({
+  useOrganisation: () => ({
+    status: "ready",
+    memberships: [],
+    currentOrgId: "10000000-0000-4000-8000-000000000001",
+    currentOrganisation: {
+      id: "10000000-0000-4000-8000-000000000001",
+      name: "Personal workspace",
+      slug: "personal-workspace-ab12cd34",
+      is_personal: true,
+      created_by: "11111111-1111-4111-8111-111111111111",
+    },
+    currentMembership: {
+      org_id: "10000000-0000-4000-8000-000000000001",
+      user_id: "11111111-1111-4111-8111-111111111111",
+      role: "owner",
+      status: "active",
+    },
+    error: null,
+    selectOrganisation: vi.fn(),
+    createOrganisation: vi.fn(),
+    deleteOrganisation: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../lib/queries/projects", () => ({
+  listProjects: vi.fn().mockResolvedValue([]),
+  listRepositories: vi.fn().mockResolvedValue([]),
+  createProject: vi.fn(),
+  archiveProject: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();
