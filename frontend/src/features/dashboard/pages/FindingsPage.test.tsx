@@ -1,9 +1,31 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FindingsPage } from "./FindingsPage";
+
+// The live findings panel needs an organisation context and queries; this
+// suite covers the preview table, so stub both (no org selected).
+vi.mock("../../organisations/OrganisationProvider", () => ({
+  useOrganisation: () => ({
+    status: "ready",
+    memberships: [],
+    currentOrgId: null,
+    currentOrganisation: null,
+    currentMembership: null,
+    error: null,
+    selectOrganisation: vi.fn(),
+    createOrganisation: vi.fn(),
+    deleteOrganisation: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../lib/queries/findings", () => ({
+  listFindings: vi.fn().mockResolvedValue([]),
+  transitionFinding: vi.fn(),
+}));
 
 function renderPage(path = "/findings") {
   const view = render(
