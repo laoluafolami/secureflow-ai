@@ -23,6 +23,8 @@
     "supabase/functions/_shared/policy/sarif.ts",
     "supabase/functions/_shared/policy/evaluator_test.ts",
     "supabase/functions/_shared/ai/assistant.ts",
-    "supabase/functions/_shared/ai/assistant_test.ts"
+    "supabase/functions/_shared/ai/assistant_test.ts",
+    "supabase/functions/_shared/auth.ts",
+    "supabase/functions/_shared/auth_test.ts"
   ]
 }
