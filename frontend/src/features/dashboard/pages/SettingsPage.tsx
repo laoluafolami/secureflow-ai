@@ -6,6 +6,7 @@ import { Button } from "../../../components/Button";
 import { IconArrowRight, IconLogOut, IconMoon, IconShield, IconSun } from "../../../components/icons";
 import { useTheme, type ThemePreference } from "../../../app/ThemeProvider";
 import { useAuth } from "../../auth/AuthProvider";
+import { TeamPanel } from "../../organisations/TeamPanel";
 import { ProfileForm } from "../../profile/ProfileForm";
 import { PageHeader, Panel, PreviewBadge } from "../components/primitives";
 import type { Profile } from "../../../lib/schemas/profile";
@@ -209,36 +210,9 @@ export function SettingsPage() {
           className="span-12 org-panel"
           eyebrow="Organisation"
           title="Teams, roles and shared repositories"
-          meta={<PreviewBadge>Planned · Phase 2</PreviewBadge>}
+          meta={<PreviewBadge>Phase 2</PreviewBadge>}
         >
-          <p className="settings-copy">
-            Organisation creation, membership, roles and shared policy evaluation
-            are a later phase. The controls below are disabled so this screen is
-            not mistaken for working configuration.
-          </p>
-          <div className="org-form" aria-disabled="true">
-            <div className="org-form__field">
-              <span className="field__label">Organisation name</span>
-              <span className="org-form__input">Personal workspace</span>
-            </div>
-            <div className="org-form__field">
-              <span className="field__label">Members</span>
-              <span className="org-form__input">1 · you</span>
-            </div>
-            <div className="org-form__field">
-              <span className="field__label">Default role</span>
-              <span className="org-form__input">Owner</span>
-            </div>
-            <div className="org-form__field org-form__field--wide">
-              <span className="field__label">Policy gate</span>
-              <span className="org-form__input">
-                Not configured — policy evaluation ships with the CI gate phase
-              </span>
-            </div>
-          </div>
-          <Button variant="primary" disabled title="Organisation configuration is a later phase">
-            Create organisation
-          </Button>
+          <TeamPanel />
         </Panel>
       </div>
     </>

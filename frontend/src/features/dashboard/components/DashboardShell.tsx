@@ -17,6 +17,7 @@ import {
 } from "../../../components/icons";
 import { useAuth } from "../../auth/AuthProvider";
 import { AccountMenu } from "./AccountMenu";
+import { OrgSwitcher } from "./OrgSwitcher";
 import { PreviewBadge } from "./primitives";
 
 /**
@@ -227,8 +228,7 @@ export function DashboardShell() {
         </div>
 
         <div className="sidebar__workspace" hidden={iconRail}>
-          <span className="sidebar__workspace-label">Workspace</span>
-          <span className="sidebar__workspace-name">Personal</span>
+          <OrgSwitcher />
           <PreviewBadge>Preview</PreviewBadge>
         </div>
 

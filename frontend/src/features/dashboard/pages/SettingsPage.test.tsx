@@ -28,6 +28,53 @@ vi.mock("../../auth/AuthProvider", () => ({
   }),
 }));
 
+vi.mock("../../organisations/OrganisationProvider", () => ({
+  useOrganisation: () => ({
+    status: "ready",
+    memberships: [],
+    currentOrgId: "10000000-0000-4000-8000-000000000001",
+    currentOrganisation: {
+      id: "10000000-0000-4000-8000-000000000001",
+      name: "Personal workspace",
+      slug: "personal-workspace-ab12cd34",
+      is_personal: true,
+      created_by: "11111111-1111-4111-8111-111111111111",
+    },
+    currentMembership: {
+      org_id: "10000000-0000-4000-8000-000000000001",
+      user_id: "11111111-1111-4111-8111-111111111111",
+      role: "owner",
+      status: "active",
+      organisation: {
+        id: "10000000-0000-4000-8000-000000000001",
+        name: "Personal workspace",
+        slug: "personal-workspace-ab12cd34",
+        is_personal: true,
+        created_by: "11111111-1111-4111-8111-111111111111",
+      },
+    },
+    error: null,
+    selectOrganisation: vi.fn(),
+    createOrganisation: vi.fn(),
+    deleteOrganisation: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../lib/queries/organisations", () => ({
+  listOrganisationMembers: vi.fn().mockResolvedValue([
+    {
+      org_id: "10000000-0000-4000-8000-000000000001",
+      user_id: "11111111-1111-4111-8111-111111111111",
+      role: "owner",
+      status: "active",
+    },
+  ]),
+  setMemberRole: vi.fn(),
+  setMemberStatus: vi.fn(),
+  transferOwnership: vi.fn(),
+}));
+
 vi.mock("../../../lib/queries/profiles", () => ({
   updateProfile: vi.fn(),
   ProfileQueryError: class extends Error {},
@@ -134,15 +181,12 @@ describe("settings", () => {
     ).toBeTruthy();
   });
 
-  it("keeps future organisation configuration explicitly disabled", () => {
+  it("shows the current organisation team with the signed-in owner", async () => {
     renderPage();
 
-    expect(screen.getByText("Planned · Phase 2")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Create organisation" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    expect(screen.getByText(/Not configured/)).toBeTruthy();
+    expect(screen.getByText("Phase 2")).toBeTruthy();
+    expect(await screen.findByText(/11111111-1111-4111-8111-111111111111 \(you\)/)).toBeTruthy();
+    expect(screen.getByText(/Personal workspace/)).toBeTruthy();
   });
 
   it("links to the standalone profile page", () => {

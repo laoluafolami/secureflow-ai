@@ -18,8 +18,8 @@ select is(app.role_rank('developer'), 2, 'developer ranks 2');
 select is(app.role_rank('security_manager'), 3, 'security_manager ranks 3');
 select is(app.role_rank('admin'), 4, 'admin ranks 4');
 select is(app.role_rank('owner'), 5, 'owner ranks 5');
-select is(app.role_rank('overlord'), 0, 'unknown role fails closed at rank 0');
-select is(app.role_rank(null), 0, 'null role fails closed at rank 0');
+select is(app.role_rank('overlord'), null, 'unknown role fails closed at null rank');
+select is(app.role_rank(null), null, 'null role fails closed at null rank');
 
 select is(
   has_function_privilege('authenticated', 'app.role_rank(text)', 'EXECUTE'),

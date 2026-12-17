@@ -29,7 +29,8 @@ as $$
     when 'security_manager' then 3
     when 'admin' then 4
     when 'owner' then 5
-    else 0
+    -- NULL (not 0) for unknown/null so every >= comparison is NULL -> false
+    else null
   end;
 $$;
 

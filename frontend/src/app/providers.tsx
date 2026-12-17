@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { AuthProvider } from "../features/auth/AuthProvider";
+import { OrganisationProvider } from "../features/organisations/OrganisationProvider";
 import { ThemeProvider } from "./ThemeProvider";
 import { queryClient } from "./queryClient";
 
@@ -19,7 +20,9 @@ export function AppProviders({ children }: { readonly children: ReactNode }) {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <OrganisationProvider>{children}</OrganisationProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );

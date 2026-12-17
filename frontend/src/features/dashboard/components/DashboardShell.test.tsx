@@ -6,6 +6,41 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../../../app/ThemeProvider";
 import { DashboardShell } from "./DashboardShell";
 
+vi.mock("../../organisations/OrganisationProvider", () => ({
+  useOrganisation: () => ({
+    status: "ready",
+    memberships: [
+      {
+        org_id: "10000000-0000-4000-8000-000000000001",
+        user_id: "user-1",
+        role: "owner",
+        status: "active",
+        organisation: {
+          id: "10000000-0000-4000-8000-000000000001",
+          name: "Personal workspace",
+          slug: "personal-workspace-ab12cd34",
+          is_personal: true,
+          created_by: "user-1",
+        },
+      },
+    ],
+    currentOrgId: "10000000-0000-4000-8000-000000000001",
+    currentOrganisation: {
+      id: "10000000-0000-4000-8000-000000000001",
+      name: "Personal workspace",
+      slug: "personal-workspace-ab12cd34",
+      is_personal: true,
+      created_by: "user-1",
+    },
+    currentMembership: null,
+    error: null,
+    selectOrganisation: vi.fn(),
+    createOrganisation: vi.fn(),
+    deleteOrganisation: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({
     status: "authenticated",
