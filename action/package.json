@@ -1,0 +1,17 @@
+{
+  "name": "secureflow-scan-action",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SecureFlow GitHub Action: run scanners, redact on-runner, ingest findings via OIDC.",
+  "type": "commonjs",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}

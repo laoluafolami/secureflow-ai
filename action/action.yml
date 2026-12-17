@@ -1,0 +1,28 @@
+name: "SecureFlow Scan"
+description: >-
+  Runs security scanners (Gitleaks, Semgrep) on the checked-out repository,
+  redacts secrets on the runner, and ingests normalised findings into
+  SecureFlow over OIDC. Holds no long-lived platform credential.
+author: "SecureFlow"
+inputs:
+  supabase_url:
+    description: "SecureFlow project URL, e.g. https://<project-ref>.supabase.co"
+    required: true
+  scanners:
+    description: "Comma-separated scanners to run: gitleaks,semgrep"
+    required: false
+    default: "gitleaks,semgrep"
+  semgrep_config:
+    description: "Semgrep config passed as --config"
+    required: false
+    default: "auto"
+  action_version:
+    description: "Version label recorded on every scan envelope"
+    required: false
+    default: "0.1.0"
+runs:
+  using: "node20"
+  main: "dist/index.js"
+branding:
+  icon: "shield"
+  color: "green"

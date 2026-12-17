@@ -21,3 +21,7 @@ supabase/.branches/
 .idea/
 .DS_Store
 Thumbs.db
+
+# GitHub Actions require the action bundle committed in-repo
+!action/dist/
+!action/dist/index.js

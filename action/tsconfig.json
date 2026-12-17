@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts", "../supabase/functions/_shared/schema/**/*.ts", "../supabase/functions/_shared/scanners/**/*.ts", "../supabase/functions/_shared/redaction.ts"],
+  "exclude": ["../supabase/functions/_shared/scanners/*_test.ts"]
+}
