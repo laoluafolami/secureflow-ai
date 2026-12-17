@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { DashboardPanel } from "../../reporting/ReportingPanels";
+
 import {
   IconArrowRight,
   IconHistory,
@@ -51,6 +53,8 @@ export function OverviewPage() {
           </div>
         }
       />
+
+      <DashboardPanel />
 
       <DemoNotice />
 

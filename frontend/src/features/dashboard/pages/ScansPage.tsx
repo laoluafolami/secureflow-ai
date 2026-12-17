@@ -3,6 +3,7 @@ import { useState } from "react";
 import { IconHistory, IconShield } from "../../../components/icons";
 import { ScanStatusBadge } from "../components/primitives";
 import { DemoNotice, PageHeader } from "../components/primitives";
+import { ScansPanel } from "../../reporting/ReportingPanels";
 import { previewScans } from "../data/previewData";
 
 /**
@@ -31,6 +32,8 @@ export function ScansPage() {
         description="Every scanner run, its duration and the change in findings since the run before it."
         aside={<span className="count-chip count-chip--quiet">Last 6 runs</span>}
       />
+
+      <ScansPanel />
 
       <DemoNotice>
         Example runs. Durations, commits and scanner counts are illustrative; no

@@ -8,6 +8,7 @@ import { useTheme, type ThemePreference } from "../../../app/ThemeProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { TeamPanel } from "../../organisations/TeamPanel";
 import { PoliciesPanel } from "../../policies/PoliciesPanel";
+import { AuditPanel } from "../../reporting/ReportingPanels";
 import { ProfileForm } from "../../profile/ProfileForm";
 import { PageHeader, Panel, PreviewBadge } from "../components/primitives";
 import type { Profile } from "../../../lib/schemas/profile";
@@ -85,6 +86,7 @@ export function SettingsPage() {
       />
 
       <PoliciesPanel />
+      <AuditPanel />
 
       <div className="settings-grid">
         <Panel

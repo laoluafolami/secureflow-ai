@@ -29,6 +29,18 @@ vi.mock("../../auth/AuthProvider", () => ({
   }),
 }));
 
+vi.mock("../../../lib/queries/dashboard", () => ({
+  DASHBOARD_WINDOW: 1000,
+  listScans: vi.fn().mockResolvedValue([]),
+  findingSeverityTotals: vi.fn().mockResolvedValue({
+    critical: 0, high: 0, medium: 0, low: 0, unknown: 0, open: 0, windowSize: 0,
+  }),
+}));
+
+vi.mock("../../../lib/queries/audit", () => ({
+  listAuditLogs: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("../../../lib/queries/policies", () => ({
   listPolicies: vi.fn().mockResolvedValue([]),
   listPolicyEvaluations: vi.fn().mockResolvedValue([]),

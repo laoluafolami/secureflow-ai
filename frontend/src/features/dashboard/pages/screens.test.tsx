@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -35,6 +36,18 @@ vi.mock("../../organisations/OrganisationProvider", () => ({
   }),
 }));
 
+vi.mock("../../../lib/queries/audit", () => ({
+  listAuditLogs: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("../../../lib/queries/dashboard", () => ({
+  DASHBOARD_WINDOW: 1000,
+  listScans: vi.fn().mockResolvedValue([]),
+  findingSeverityTotals: vi.fn().mockResolvedValue({
+    critical: 0, high: 0, medium: 0, low: 0, unknown: 0, open: 0, windowSize: 0,
+  }),
+}));
+
 vi.mock("../../../lib/queries/projects", () => ({
   listProjects: vi.fn().mockResolvedValue([]),
   listRepositories: vi.fn().mockResolvedValue([]),
@@ -47,7 +60,12 @@ afterEach(() => {
 });
 
 function renderPage(element: React.ReactElement) {
-  return render(<MemoryRouter>{element}</MemoryRouter>);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{element}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 describe("security overview", () => {
