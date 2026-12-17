@@ -9,7 +9,7 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -24,6 +24,12 @@ import {
 import { normaliseGitleaks } from "../../supabase/functions/_shared/scanners/gitleaks.ts";
 import { normaliseSemgrep } from "../../supabase/functions/_shared/scanners/semgrep.ts";
 import { redactFindings } from "../../supabase/functions/_shared/redaction.ts";
+import {
+  evaluatePolicy,
+  parsePolicy,
+  type SecurityPolicy,
+} from "../../supabase/functions/_shared/policy/evaluator.ts";
+import { findingsToSarif } from "../../supabase/functions/_shared/policy/sarif.ts";
 
 const execFileAsync = promisify(execFile);
 const INGEST_AUDIENCE = "secureflow-ingest";
@@ -257,7 +263,9 @@ export async function main(): Promise<void> {
     log(`SecureFlow: ${meta.scanner_id} ${meta.status} tool=${meta.tool_version} findings=${meta.declared_finding_count}`);
   }
   if (scannerMeta.every((m) => m.status === "failed")) {
-    fail("all scanners failed; see logs above.");
+    // §4 gate exit codes: 0 pass, 1 policy failure, 2 scanner error.
+    process.stdout.write("::error::SecureFlow: all scanners failed; see logs above.\n");
+    process.exit(2);
   }
 
   const { token, batchSize } = await exchangeOidcToken(supabaseUrl.replace(/\/$/, ""));
@@ -268,6 +276,31 @@ export async function main(): Promise<void> {
     await postBatch(`${supabaseUrl.replace(/\/$/, "")}/functions/v1/ingest-scan`, token, batches[i], i);
   }
   log("SecureFlow: scan ingestion complete.");
+
+  // Phase 7 gate: evaluated locally on the (already redacted) findings, so
+  // it survives a platform outage. Ingestion happens first so a failing
+  // gate still leaves its evidence in the dashboard. A missing or invalid
+  // bundle forces advisory (never blocks); enforcing failure exits 1.
+  const sarifFile = getInput("sarif-file");
+  if (sarifFile) {
+    writeFileSync(sarifFile, JSON.stringify(findingsToSarif(findings, actionVersion), null, 2));
+    log(`SecureFlow: SARIF written to ${sarifFile}.`);
+  }
+  let policy: SecurityPolicy | null = null;
+  const policyJson = getInput("policy-json");
+  if (policyJson) {
+    try {
+      policy = parsePolicy(JSON.parse(policyJson) as unknown);
+    } catch (err) {
+      log(`SecureFlow: invalid policy_json (${err instanceof Error ? err.message : String(err)}); forcing advisory.`);
+    }
+  }
+  const verdict = evaluatePolicy(findings, policy);
+  log(`SecureFlow: policy ${verdict.verdict} (${verdict.mode}): ${verdict.reason}. counts=${JSON.stringify(verdict.counts)}`);
+  if (verdict.exitCode === 1) {
+    process.stdout.write("::error::SecureFlow: policy gate failed (enforcing).\n");
+    process.exit(1);
+  }
 }
 
 if (typeof require !== "undefined" && require.main === module) {

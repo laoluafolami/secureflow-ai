@@ -9,7 +9,7 @@
     "typecheck:shared": "tsc -p tsconfig.json --noEmit",
     "typecheck:frontend": "npm --prefix frontend run typecheck",
     "build:frontend": "npm --prefix frontend run build",
-    "deno:check": "deno check supabase/functions/_shared/schema/version.ts supabase/functions/_shared/schema/envelope.ts supabase/functions/_shared/redaction.ts supabase/functions/_shared/githubApp.ts supabase/functions/_shared/adminRest.ts supabase/functions/_shared/oidc.ts supabase/functions/_shared/scanners/gitleaks.ts supabase/functions/_shared/scanners/semgrep.ts supabase/functions/github-webhook/index.ts supabase/functions/github-install/index.ts supabase/functions/github-install-callback/index.ts supabase/functions/ingest-token/index.ts",
+    "deno:check": "deno check supabase/functions/_shared/schema/version.ts supabase/functions/_shared/schema/envelope.ts supabase/functions/_shared/redaction.ts supabase/functions/_shared/githubApp.ts supabase/functions/_shared/adminRest.ts supabase/functions/_shared/oidc.ts supabase/functions/_shared/scanners/gitleaks.ts supabase/functions/_shared/scanners/semgrep.ts supabase/functions/github-webhook/index.ts supabase/functions/github-install/index.ts supabase/functions/github-install-callback/index.ts supabase/functions/ingest-token/index.ts supabase/functions/_shared/policy/evaluator.ts supabase/functions/_shared/policy/sarif.ts",
     "deno:lint": "deno lint supabase/functions",
     "deno:fmt": "deno fmt --check supabase/functions",
     "verify:supabase": "node scripts/verify-supabase-config.mjs",
@@ -23,7 +23,7 @@
     "test:frontend": "npm --prefix frontend run test",
     "test:db": "supabase test db",
     "check": "npm run lint && npm run typecheck:shared && npm run typecheck:frontend && npm run verify:supabase && npm run test:config && npm run test:health && npm run test:secrets && npm run test:supabase-client && npm run test:build-secrets && npm run test:frontend && npm run deno:check && npm run deno:test && npm run deno:lint && npm run deno:fmt",
-    "deno:test": "deno test supabase/functions/_shared/githubApp_test.ts supabase/functions/_shared/oidc_test.ts supabase/functions/_shared/redaction_test.ts supabase/functions/_shared/scanners/gitleaks_test.ts supabase/functions/_shared/scanners/semgrep_test.ts"
+    "deno:test": "deno test --allow-read supabase/functions/_shared/githubApp_test.ts supabase/functions/_shared/oidc_test.ts supabase/functions/_shared/redaction_test.ts supabase/functions/_shared/scanners/gitleaks_test.ts supabase/functions/_shared/scanners/semgrep_test.ts supabase/functions/_shared/policy/evaluator_test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

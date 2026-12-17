@@ -1,0 +1,68 @@
+{
+  "description": "Phase 7 policy evaluator conformance vectors. Run by supabase/functions/_shared/policy/evaluator_test.ts (Deno) and transitively by the action bundle from the same source.",
+  "vectors": [
+    {
+      "name": "missing bundle forces advisory",
+      "findings": [
+        { "scanner_id": "gitleaks", "category": "secret", "rule_id": "generic-api-key", "severity": "critical", "path": "src/a.ts", "message": "found" }
+      ],
+      "policy": null,
+      "expect": { "verdict": "pass", "mode": "advisory", "exitCode": 0 }
+    },
+    {
+      "name": "clean scan passes enforcing gate",
+      "findings": [],
+      "policy": { "mode": "enforcing", "rules": { "max_critical": 0, "max_high": 0 } },
+      "expect": { "verdict": "pass", "mode": "enforcing", "exitCode": 0 }
+    },
+    {
+      "name": "over limit fails enforcing gate with exit 1",
+      "findings": [
+        { "scanner_id": "gitleaks", "category": "secret", "rule_id": "generic-api-key", "severity": "critical", "path": "src/a.ts", "message": "found" }
+      ],
+      "policy": { "mode": "enforcing", "rules": { "max_critical": 0 } },
+      "expect": { "verdict": "fail", "mode": "enforcing", "exitCode": 1 }
+    },
+    {
+      "name": "advisory failure never blocks",
+      "findings": [
+        { "scanner_id": "gitleaks", "category": "secret", "rule_id": "generic-api-key", "severity": "critical", "path": "src/a.ts", "message": "found" }
+      ],
+      "policy": { "mode": "advisory", "rules": { "max_critical": 0 } },
+      "expect": { "verdict": "fail", "mode": "advisory", "exitCode": 0 }
+    },
+    {
+      "name": "at-limit passes",
+      "findings": [
+        { "scanner_id": "semgrep", "category": "sast", "rule_id": "sql-injection", "severity": "high", "path": "src/b.ts", "message": "found" },
+        { "scanner_id": "semgrep", "category": "sast", "rule_id": "xss", "severity": "high", "path": "src/c.ts", "message": "found" }
+      ],
+      "policy": { "mode": "enforcing", "rules": { "max_high": 2 } },
+      "expect": { "verdict": "pass", "mode": "enforcing", "exitCode": 0 }
+    },
+    {
+      "name": "blocked category fails regardless of severity limits",
+      "findings": [
+        { "scanner_id": "gitleaks", "category": "secret", "rule_id": "aws-key", "severity": "low", "path": "src/a.ts", "message": "found" }
+      ],
+      "policy": { "mode": "enforcing", "rules": { "blocked_categories": ["secret"] } },
+      "expect": { "verdict": "fail", "mode": "enforcing", "exitCode": 1 }
+    },
+    {
+      "name": "blocked scanner fails enforcing gate",
+      "findings": [
+        { "scanner_id": "trivy", "category": "vulnerability", "rule_id": "CVE-0000-1", "severity": "medium", "path": "package.json", "message": "found" }
+      ],
+      "policy": { "mode": "enforcing", "rules": { "blocked_scanners": ["trivy"] } },
+      "expect": { "verdict": "fail", "mode": "enforcing", "exitCode": 1 }
+    },
+    {
+      "name": "null limits mean unlimited",
+      "findings": [
+        { "scanner_id": "semgrep", "category": "sast", "rule_id": "r1", "severity": "medium", "path": "src/a.ts", "message": "found" }
+      ],
+      "policy": { "mode": "enforcing", "rules": { "max_medium": null } },
+      "expect": { "verdict": "pass", "mode": "enforcing", "exitCode": 0 }
+    }
+  ]
+}

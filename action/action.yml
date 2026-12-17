@@ -20,6 +20,17 @@ inputs:
     description: "Version label recorded on every scan envelope"
     required: false
     default: "0.1.0"
+  policy_json:
+    description: >-
+      Policy bundle JSON evaluated locally after ingestion, e.g.
+      '{"mode":"enforcing","rules":{"max_critical":0}}'. Missing or invalid
+      bundles force advisory mode and never block.
+    required: false
+    default: ""
+  sarif_file:
+    description: "Optional path to write SARIF 2.1.0 output for code scanning upload"
+    required: false
+    default: ""
 runs:
   using: "node20"
   main: "dist/index.js"

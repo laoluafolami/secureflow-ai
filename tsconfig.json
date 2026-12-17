@@ -18,6 +18,9 @@
     "supabase/functions/_shared/scanners/gitleaks_test.ts",
     "supabase/functions/_shared/scanners/semgrep_test.ts",
     "supabase/functions/_shared/oidc_test.ts",
-    "supabase/functions/_shared/redaction_test.ts"
+    "supabase/functions/_shared/redaction_test.ts",
+    "supabase/functions/_shared/policy/evaluator.ts",
+    "supabase/functions/_shared/policy/sarif.ts",
+    "supabase/functions/_shared/policy/evaluator_test.ts"
   ]
 }

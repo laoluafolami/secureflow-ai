@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +27,13 @@ vi.mock("../../auth/AuthProvider", () => ({
     signOut: auth.signOut,
     applyProfile: vi.fn(),
   }),
+}));
+
+vi.mock("../../../lib/queries/policies", () => ({
+  listPolicies: vi.fn().mockResolvedValue([]),
+  listPolicyEvaluations: vi.fn().mockResolvedValue([]),
+  publishPolicy: vi.fn(),
+  PolicyQueryError: class PolicyQueryError extends Error {},
 }));
 
 vi.mock("../../organisations/OrganisationProvider", () => ({
@@ -81,12 +89,15 @@ vi.mock("../../../lib/queries/profiles", () => ({
 }));
 
 function renderPage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <ThemeProvider>
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>
-    </ThemeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <MemoryRouter>
+          <SettingsPage />
+        </MemoryRouter>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 

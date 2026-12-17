@@ -7,6 +7,7 @@ import { IconArrowRight, IconLogOut, IconMoon, IconShield, IconSun } from "../..
 import { useTheme, type ThemePreference } from "../../../app/ThemeProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { TeamPanel } from "../../organisations/TeamPanel";
+import { PoliciesPanel } from "../../policies/PoliciesPanel";
 import { ProfileForm } from "../../profile/ProfileForm";
 import { PageHeader, Panel, PreviewBadge } from "../components/primitives";
 import type { Profile } from "../../../lib/schemas/profile";
@@ -82,6 +83,8 @@ export function SettingsPage() {
         title="Workspace preferences"
         description="Your account, the interface theme and the organisation surface that arrives with Phase 2."
       />
+
+      <PoliciesPanel />
 
       <div className="settings-grid">
         <Panel

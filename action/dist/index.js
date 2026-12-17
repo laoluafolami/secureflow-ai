@@ -259,6 +259,177 @@ function redactFindings(findings) {
   return findings.map(redactFinding);
 }
 
+// ../supabase/functions/_shared/policy/evaluator.ts
+var SEVERITY_FIELDS = [
+  ["critical", "max_critical"],
+  ["high", "max_high"],
+  ["medium", "max_medium"],
+  ["low", "max_low"]
+];
+function countBySeverity(findings) {
+  const counts = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    unknown: 0
+  };
+  for (const finding of findings) {
+    const key = finding.severity in counts ? finding.severity : "unknown";
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+function violationForBlocked(findings, blocked, pick, field) {
+  if (!blocked || blocked.length === 0) return [];
+  const blockedSet = new Set(blocked);
+  const hits = findings.filter((f) => blockedSet.has(pick(f)));
+  if (hits.length === 0) return [];
+  return [{
+    field,
+    limit: blocked.join(","),
+    actual: hits.length,
+    detail: [...new Set(hits.map((f) => `${f.scanner_id}:${f.rule_id}`))].join(
+      ", "
+    )
+  }];
+}
+function evaluatePolicy(findings, policy) {
+  const counts = countBySeverity(findings);
+  if (policy === null) {
+    return {
+      verdict: "pass",
+      mode: "advisory",
+      exitCode: 0,
+      reason: "no policy bundle supplied; advisory by default",
+      counts,
+      violations: []
+    };
+  }
+  const violations = [];
+  for (const [severity, field] of SEVERITY_FIELDS) {
+    const limit = policy.rules[field];
+    const actual = counts[severity] ?? 0;
+    if (typeof limit === "number" && actual > limit) {
+      violations.push({
+        field: `max_${severity}`,
+        limit,
+        actual
+      });
+    }
+  }
+  violations.push(
+    ...violationForBlocked(
+      findings,
+      policy.rules.blocked_categories,
+      (f) => f.category,
+      "blocked_categories"
+    ),
+    ...violationForBlocked(
+      findings,
+      policy.rules.blocked_scanners,
+      (f) => f.scanner_id,
+      "blocked_scanners"
+    )
+  );
+  const failed = violations.length > 0;
+  const exitCode = failed && policy.mode === "enforcing" ? 1 : 0;
+  return {
+    verdict: failed ? "fail" : "pass",
+    mode: policy.mode,
+    exitCode,
+    reason: failed ? `policy violations: ${violations.map((v) => v.field).join(", ")}` : "within policy limits",
+    counts,
+    violations
+  };
+}
+function parsePolicy(input) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    throw new Error("policy must be a JSON object");
+  }
+  const raw = input;
+  const mode = raw.mode === "enforcing" ? "enforcing" : "advisory";
+  const rulesRaw = raw.rules ?? {};
+  const rules = {};
+  for (const field of [
+    "max_critical",
+    "max_high",
+    "max_medium",
+    "max_low"
+  ]) {
+    const value = rulesRaw[field];
+    if (value === void 0 || value === null) continue;
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+      throw new Error(`${field} must be a non-negative integer`);
+    }
+    rules[field] = value;
+  }
+  for (const field of ["blocked_categories", "blocked_scanners"]) {
+    const value = rulesRaw[field];
+    if (value === void 0 || value === null) continue;
+    if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) {
+      throw new Error(`${field} must be an array of strings`);
+    }
+    rules[field] = value;
+  }
+  return { mode, rules };
+}
+
+// ../supabase/functions/_shared/policy/sarif.ts
+var LEVEL_BY_SEVERITY = {
+  critical: "error",
+  high: "error",
+  medium: "warning",
+  low: "note",
+  unknown: "note"
+};
+function findingsToSarif(findings, toolVersion2 = "0.1.0") {
+  const rules = /* @__PURE__ */ new Map();
+  const results = [];
+  for (const finding of findings) {
+    const ruleId = `${finding.scanner_id}:${finding.rule_id}`;
+    if (!rules.has(ruleId)) {
+      rules.set(ruleId, {
+        id: ruleId,
+        name: finding.rule_id,
+        shortDescription: {
+          text: `${finding.category} (${finding.scanner_id})`
+        },
+        fullDescription: { text: finding.rule_id }
+      });
+    }
+    const physical = {
+      artifactLocation: { uri: finding.path ?? "" }
+    };
+    if (typeof finding.path !== "string" || finding.path.length === 0) {
+      delete physical.artifactLocation;
+    }
+    results.push({
+      ruleId,
+      level: LEVEL_BY_SEVERITY[finding.severity] ?? "note",
+      message: {
+        text: finding.message ?? `${finding.category}: ${finding.rule_id}`
+      },
+      locations: [{ physicalLocation: physical }]
+    });
+  }
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [{
+      tool: {
+        driver: {
+          name: "SecureFlow",
+          version: toolVersion2,
+          informationUri: "",
+          rules: [...rules.values()]
+        }
+      },
+      results
+    }]
+  };
+}
+
 // src/index.ts
 var execFileAsync = (0, import_node_util.promisify)(import_node_child_process.execFile);
 var INGEST_AUDIENCE = "secureflow-ingest";
@@ -461,7 +632,8 @@ async function main() {
     log(`SecureFlow: ${meta.scanner_id} ${meta.status} tool=${meta.tool_version} findings=${meta.declared_finding_count}`);
   }
   if (scannerMeta.every((m) => m.status === "failed")) {
-    fail("all scanners failed; see logs above.");
+    process.stdout.write("::error::SecureFlow: all scanners failed; see logs above.\n");
+    process.exit(2);
   }
   const { token, batchSize } = await exchangeOidcToken(supabaseUrl.replace(/\/$/, ""));
   const scan = buildScanMeta(process.env, actionVersion, startedAt, (/* @__PURE__ */ new Date()).toISOString());
@@ -471,6 +643,26 @@ async function main() {
     await postBatch(`${supabaseUrl.replace(/\/$/, "")}/functions/v1/ingest-scan`, token, batches[i], i);
   }
   log("SecureFlow: scan ingestion complete.");
+  const sarifFile = getInput("sarif-file");
+  if (sarifFile) {
+    (0, import_node_fs.writeFileSync)(sarifFile, JSON.stringify(findingsToSarif(findings, actionVersion), null, 2));
+    log(`SecureFlow: SARIF written to ${sarifFile}.`);
+  }
+  let policy = null;
+  const policyJson = getInput("policy-json");
+  if (policyJson) {
+    try {
+      policy = parsePolicy(JSON.parse(policyJson));
+    } catch (err) {
+      log(`SecureFlow: invalid policy_json (${err instanceof Error ? err.message : String(err)}); forcing advisory.`);
+    }
+  }
+  const verdict = evaluatePolicy(findings, policy);
+  log(`SecureFlow: policy ${verdict.verdict} (${verdict.mode}): ${verdict.reason}. counts=${JSON.stringify(verdict.counts)}`);
+  if (verdict.exitCode === 1) {
+    process.stdout.write("::error::SecureFlow: policy gate failed (enforcing).\n");
+    process.exit(1);
+  }
 }
 if (typeof require !== "undefined" && require.main === module) {
   main().catch((err) => {
