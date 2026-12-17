@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ThemeProvider } from "../../../app/ThemeProvider";
+import { SettingsPage } from "./SettingsPage";
+
+const auth = vi.hoisted(() => ({
+  signOut: vi.fn(),
+}));
+
+vi.mock("../../auth/AuthProvider", () => ({
+  useAuth: () => ({
+    status: "authenticated",
+    session: null,
+    user: {
+      id: "11111111-1111-4111-8111-111111111111",
+      email: "ada@example.test",
+      created_at: "2026-01-15T10:00:00.000Z",
+    },
+    profile: { id: "11111111-1111-4111-8111-111111111111", display_name: "Ada Lovelace", avatar_url: null },
+    error: null,
+    signIn: vi.fn(),
+    signUp: vi.fn(),
+    signOut: auth.signOut,
+    applyProfile: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../lib/queries/profiles", () => ({
+  updateProfile: vi.fn(),
+  ProfileQueryError: class extends Error {},
+}));
+
+function renderPage() {
+  return render(
+    <ThemeProvider>
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>
+    </ThemeProvider>,
+  );
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  auth.signOut.mockReset();
+  auth.signOut.mockResolvedValue(null);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.body.style.overflow = "";
+});
+
+describe("settings", () => {
+  it("shows real account details from the provider", () => {
+    renderPage();
+
+    expect(screen.getAllByText("ada@example.test").length).toBeGreaterThan(0);
+    expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+    expect(screen.getByText("15 January 2026")).toBeTruthy();
+    expect(
+      screen.getByText("11111111-1111-4111-8111-111111111111"),
+    ).toBeTruthy();
+  });
+
+  it("changes and persists the theme preference", async () => {
+    renderPage();
+
+    const system = screen.getByRole("button", { name: /System/ });
+    expect(system.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Dark/ }));
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("dark");
+    });
+    expect(window.localStorage.getItem("secureflow-theme")).toBe("dark");
+    expect(screen.getByRole("button", { name: /^Dark/ }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("returns to the system preference", async () => {
+    window.localStorage.setItem("secureflow-theme", "dark");
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: /System/ }));
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("light");
+    });
+    expect(window.localStorage.getItem("secureflow-theme")).toBe("system");
+  });
+
+  it("signs out through the provider", async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign out of this browser/ }));
+
+    await waitFor(() => {
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("reports a failed sign-out instead of pretending success", async () => {
+    auth.signOut.mockResolvedValue({
+      name: "AuthApiError",
+      message: "network down",
+      status: 500,
+    });
+
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /Sign out of this browser/ }));
+
+    expect(
+      await screen.findByText(
+        "We could not sign you out. Check your connection and try again.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("keeps future organisation configuration explicitly disabled", () => {
+    renderPage();
+
+    expect(screen.getByText("Planned · Phase 2")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create organisation" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByText(/Not configured/)).toBeTruthy();
+  });
+
+  it("links to the standalone profile page", () => {
+    renderPage();
+
+    expect(
+      screen.getByRole("link", { name: /Full profile page/ }).getAttribute("href"),
+    ).toBe("/profile");
+  });
+});

@@ -1,0 +1,36 @@
+{
+  "name": "secureflow-ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SecureFlow AI — workspace tooling (Phase 0.1)",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck:shared": "tsc -p tsconfig.json --noEmit",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "build:frontend": "npm --prefix frontend run build",
+    "deno:check": "deno check supabase/functions/_shared/schema/version.ts",
+    "deno:lint": "deno lint supabase/functions/_shared",
+    "deno:fmt": "deno fmt --check supabase/functions/_shared",
+    "verify:supabase": "node scripts/verify-supabase-config.mjs",
+    "verify:build-secrets": "node scripts/verify-build-secrets.mjs",
+    "test:config": "node --test tests/supabase-config.test.mjs",
+    "test:health": "node --test tests/health-check.test.mjs",
+    "test:secrets": "node --test tests/secrets-scan.test.mjs",
+    "test:supabase-client": "node --experimental-strip-types --test tests/supabase-client.test.mjs",
+    "test:build-secrets": "node --test tests/build-secrets.test.mjs",
+    "test:auth": "node --test tests/auth-negative.integration.test.mjs",
+    "test:frontend": "npm --prefix frontend run test",
+    "test:db": "supabase test db",
+    "check": "npm run lint && npm run typecheck:shared && npm run typecheck:frontend && npm run verify:supabase && npm run test:config && npm run test:health && npm run test:secrets && npm run test:supabase-client && npm run test:build-secrets && npm run test:frontend && npm run deno:check && npm run deno:lint && npm run deno:fmt"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "deno": "^2.9.6",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "smol-toml": "^1.9.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

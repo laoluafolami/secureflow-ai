@@ -1,0 +1,10 @@
+/*
+ * Global stylesheet entry (plan T6).
+ * Order matters: tokens define the theme contract, base consumes it, then the
+ * auth and workspace layers compose on top.
+ */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/auth.css";
+@import "./styles/profile.css";
+@import "./styles/dashboard.css";

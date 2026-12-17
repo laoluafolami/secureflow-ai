@@ -1,0 +1,144 @@
+name: Database health check
+
+on:
+  schedule:
+    - cron: "17 6 * * *"        # daily; off the top of the hour to avoid cron congestion
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why is this manual check being run?"
+        required: false
+        default: "manual verification"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: db-health          # optional: add required reviewers for manual runs
+    steps:
+      - name: Probe database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -uo pipefail
+
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::error::SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY secret is not set"
+            exit 1
+          fi
+
+          case "$SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_*) : ;;
+            *) echo "::error::SUPABASE_PUBLISHABLE_KEY does not look like a publishable key (expected sb_publishable_...)"
+               exit 1 ;;
+          esac
+
+          project_ref="$(printf '%s' "$SUPABASE_URL" | sed -E 's#^https://([^.]+)\..*#\1#')"
+          endpoint="${SUPABASE_URL%/}/rest/v1/rpc/health"
+
+          # Each attempt records two independent facts:
+          #   rc   = curl's process exit status (0 = the exchange completed, whatever the answer was)
+          #   code = the HTTP status curl received, or "000" when nothing came back at all
+          # They are never merged. A non-zero rc means the transport failed, and "000" is then
+          # just curl's own write-out for "no response" — not a second, separate failure signal.
+          transport_failures=0
+          http_failures=0
+          last_kind="none"
+          last_detail="no attempt run"
+
+          for attempt in 1 2 3; do
+            ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            rm -f /tmp/health.json /tmp/health.err
+
+            code="$(
+              curl -sS -o /tmp/health.json -w '%{http_code}' \
+                   --connect-timeout 5 --max-time 15 --retry 0 \
+                   -X POST "$endpoint" \
+                   -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+                   -H "Content-Type: application/json" \
+                   -d '{}' 2>/tmp/health.err
+            )"
+            rc=$?
+
+            # If curl never reached write-out, the substitution is empty. Normalise, but keep rc.
+            [ -z "${code:-}" ] && code="000"
+
+            if [ "$rc" -eq 0 ] && [ "$code" = "200" ] \
+               && grep -q '"ok"[[:space:]]*:[[:space:]]*true' /tmp/health.json 2>/dev/null; then
+              db_time="$(sed -n 's/.*"db_time"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/health.json)"
+              echo "timestamp=$ts project=$project_ref attempt=$attempt transport=ok http=$code result=ok db_time=${db_time:-unknown}"
+              {
+                echo "## Database health check"
+                echo ""
+                echo "| Field | Value |"
+                echo "| --- | --- |"
+                echo "| Result | **OK** |"
+                echo "| Timestamp (UTC) | \`$ts\` |"
+                echo "| Project | \`$project_ref\` |"
+                echo "| Attempt | $attempt of 3 |"
+                echo "| HTTP status | \`$code\` |"
+                echo "| db_time | \`${db_time:-unknown}\` |"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+
+            # Classify the failure. Transport first: if curl exited non-zero, its HTTP code
+            # (usually "000") carries no information and must not be reported as an HTTP error.
+            if [ "$rc" -ne 0 ]; then
+              kind="transport"
+              detail="curl exit $rc"
+              if [ -s /tmp/health.err ]; then
+                detail="$detail: $(tr -d '\r' < /tmp/health.err | tr '\n' ' ')"
+              fi
+              transport_failures=$(( transport_failures + 1 ))
+            else
+              kind="http"
+              detail="HTTP $code"
+              if [ "$code" = "000" ]; then
+                detail="$detail (curl exited 0 but reported no status)"
+              elif [ -s /tmp/health.json ]; then
+                detail="$detail body: $(tr -d '\r\n' < /tmp/health.json | cut -c1-300)"
+              fi
+              http_failures=$(( http_failures + 1 ))
+            fi
+
+            last_kind="$kind"
+            last_detail="$detail"
+            echo "timestamp=$ts project=$project_ref attempt=$attempt kind=$kind http=$code curl_rc=$rc result=failed"
+            echo "::warning::attempt $attempt failed ($kind): $detail"
+
+            if [ "$attempt" -lt 3 ]; then
+              sleep $(( attempt * 20 ))
+            fi
+          done
+
+          {
+            echo "## Database health check — FAILED"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Result | **FAILED** |"
+            echo "| Timestamp (UTC) | \`$(date -u +%Y-%m-%dT%H:%M:%SZ)\` |"
+            echo "| Project | \`$project_ref\` |"
+            echo "| Attempts | 3 (all failed: $transport_failures transport, $http_failures HTTP) |"
+            echo "| Last failure | $last_kind — $last_detail |"
+            echo ""
+            if [ "$transport_failures" -eq 3 ]; then
+              echo "All three attempts failed at the transport layer, so no HTTP response was ever received."
+              echo "Most likely: project paused, DNS or egress blocked, or an unreachable \`SUPABASE_URL\`."
+            else
+              echo "The endpoint answered. Most likely: key rotated or revoked, \`public.health()\` dropped or renamed,"
+              echo "or the RPC's grants changed."
+            fi
+            echo "See the runbook: restore a paused project, then re-run this workflow via 'Run workflow'."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::database health check failed after 3 attempts for project $project_ref (last: $last_kind — $last_detail)"
+          exit 1

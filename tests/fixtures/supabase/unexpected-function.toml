@@ -1,0 +1,26 @@
+[api]
+schemas = ["public", "graphql_public"]
+
+[functions.ingest-token]
+verify_jwt = false
+
+[functions.ingest-scan]
+verify_jwt = false
+
+[functions.github-webhook]
+verify_jwt = false
+
+[functions.queue-worker]
+verify_jwt = false
+
+[functions.admin-maintenance]
+verify_jwt = false
+
+[functions.ai-assist]
+verify_jwt = true
+
+[functions.org-membership]
+verify_jwt = true
+
+[functions.preview-worker]
+verify_jwt = false

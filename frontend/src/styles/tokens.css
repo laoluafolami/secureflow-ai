@@ -1,0 +1,110 @@
+/*
+ * Design tokens (plan T6).
+ *
+ * Two complete themes over one token contract. The auth "signal" panel always
+ * uses the ink palette for contrast; the form column and the workspace follow
+ * --sf-* tokens, so both themes get equal design attention rather than a light
+ * theme that is a dark theme with inverted colours.
+ */
+
+:root {
+  --sf-font-sans:
+    "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+  --sf-font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  --sf-radius-xs: 6px;
+  --sf-radius-sm: 10px;
+  --sf-radius-md: 14px;
+  --sf-radius-lg: 22px;
+  --sf-radius-pill: 999px;
+
+  --sf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --sf-space-1: 0.25rem;
+  --sf-space-2: 0.5rem;
+  --sf-space-3: 0.75rem;
+  --sf-space-4: 1rem;
+  --sf-space-5: 1.5rem;
+  --sf-space-6: 2rem;
+  --sf-space-7: 3rem;
+
+  /* Ink palette — shared by the brand panel in both themes. */
+  --sf-ink-900: #04070d;
+  --sf-ink-800: #070c16;
+  --sf-ink-700: #0b1220;
+  --sf-ink-600: #111b2c;
+  --sf-mint-300: #7ff3d8;
+  --sf-mint-400: #46e0b8;
+  --sf-mint-500: #17c49a;
+  --sf-violet-400: #8b8cf5;
+  --sf-amber-400: #f2b45c;
+  --sf-danger-400: #ff8f8f;
+}
+
+/* Dark: the primary expression — deep ink surfaces, mint signal, violet depth. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --sf-bg: #05080f;
+  --sf-bg-deep: #03060b;
+  --sf-surface: rgba(13, 20, 33, 0.86);
+  --sf-surface-solid: #0c1320;
+  --sf-surface-raised: #101a2a;
+  --sf-text: #e9eff9;
+  --sf-text-strong: #ffffff;
+  --sf-muted: #93a4bc;
+  --sf-muted-dim: #6d7f97;
+  --sf-line: rgba(148, 166, 190, 0.16);
+  --sf-line-strong: rgba(148, 166, 190, 0.3);
+  --sf-accent: var(--sf-mint-400);
+  --sf-accent-soft: rgba(70, 224, 184, 0.14);
+  --sf-accent-ink: #032a22;
+  --sf-accent-2: var(--sf-violet-400);
+  --sf-danger: var(--sf-danger-400);
+  --sf-danger-soft: rgba(255, 143, 143, 0.1);
+  --sf-danger-line: rgba(255, 143, 143, 0.35);
+  --sf-success: var(--sf-mint-300);
+  --sf-ring: rgba(70, 224, 184, 0.45);
+  --sf-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  --sf-glow: rgba(70, 224, 184, 0.22);
+  --sf-input-bg: rgba(6, 11, 19, 0.65);
+  --sf-backdrop: rgba(5, 8, 15, 0.72);
+}
+
+/* Light: daylight studio — warm paper, ink typography, deepened mint for AA. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --sf-bg: #eff2f5;
+  --sf-bg-deep: #e6eaef;
+  --sf-surface: rgba(255, 255, 255, 0.92);
+  --sf-surface-solid: #ffffff;
+  --sf-surface-raised: #f7f9fb;
+  --sf-text: #101a28;
+  --sf-text-strong: #050a12;
+  --sf-muted: #55657b;
+  --sf-muted-dim: #6f7f93;
+  --sf-line: rgba(16, 26, 40, 0.12);
+  --sf-line-strong: rgba(16, 26, 40, 0.24);
+  --sf-accent: #0a7d66;
+  --sf-accent-soft: rgba(10, 125, 102, 0.1);
+  --sf-accent-ink: #ffffff;
+  --sf-accent-2: #4a4ac9;
+  --sf-danger: #b3261e;
+  --sf-danger-soft: rgba(179, 38, 30, 0.07);
+  --sf-danger-line: rgba(179, 38, 30, 0.3);
+  --sf-success: #0a7d66;
+  --sf-ring: rgba(10, 125, 102, 0.35);
+  --sf-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 24px 60px -32px rgba(16, 26, 40, 0.28);
+  --sf-glow: rgba(10, 125, 102, 0.18);
+  --sf-input-bg: #ffffff;
+  --sf-backdrop: rgba(239, 242, 245, 0.72);
+}

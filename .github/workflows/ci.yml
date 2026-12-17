@@ -1,0 +1,226 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Typecheck, lint and build (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install workspace tooling
+        run: npm ci
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Typecheck shared module (Node lib, no DOM/Node types)
+        run: npm run typecheck:shared
+
+      - name: Typecheck frontend
+        run: npm run typecheck:frontend
+
+      - name: Verify Supabase configuration
+        run: npm run verify:supabase
+
+      - name: Test Supabase configuration validator
+        run: npm run test:config
+
+      - name: Test health-check guards
+        run: npm run test:health
+
+      - name: Test secrets-scan guards
+        run: npm run test:secrets
+
+      - name: Test Supabase client configuration guards
+        run: npm run test:supabase-client
+
+      - name: Test build-output secret guard
+        run: npm run test:build-secrets
+
+      - name: Build frontend
+        run: npm run build:frontend
+
+      # Fails the job if the built bundle carries a secret key, a service-role
+      # reference or any VITE_ variable outside the two approved names.
+      - name: Verify build output holds no secrets
+        run: npm run verify:build-secrets
+
+  secrets-scan:
+    name: Secrets scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # Pinned to an immutable commit; never a tag or branch.
+      # A licence is required only for organisation-owned repositories.
+      # Summaries, PR comments and SARIF uploads are disabled so detected
+      # values are never written to a log, report or artifact.
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+
+  secrets-self-test:
+    name: Gitleaks self-test (planted secret must fail)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - name: Download and verify Gitleaks
+        run: |
+          set -euo pipefail
+
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks-checksums.txt" \
+            "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          (cd "$RUNNER_TEMP" && grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz$" \
+            gitleaks-checksums.txt | sha256sum -c -)
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Planted secret must fail; clean directory must pass
+        run: |
+          set -uo pipefail
+          scanner="$RUNNER_TEMP/gitleaks"
+          planted="$RUNNER_TEMP/gitleaks-planted"
+          clean="$RUNNER_TEMP/gitleaks-clean"
+          mkdir -p "$planted" "$clean"
+
+          # Synthetic, clearly fake value assembled at runtime so the full
+          # string never exists in the repository or its Git history.
+          printf '# Synthetic fixture for the CI scanner self-test. Not a credential.\napi_key = "%s%s"\n' \
+            "sf_test_" "0123456789abcdef0123456789abcdef" > "$planted/fixture.txt"
+          printf 'hello world\n' > "$clean/README.md"
+
+          "$scanner" dir "$clean" --no-banner --redact --exit-code 1 > "$RUNNER_TEMP/clean.log" 2>&1
+          clean_status=$?
+          if [ "$clean_status" -ne 0 ]; then
+            echo "::error::scanner failed on a benign directory (exit $clean_status)"
+            exit 1
+          fi
+
+          "$scanner" dir "$planted" --no-banner --redact --exit-code 1 -v > "$RUNNER_TEMP/planted.log" 2>&1
+          planted_status=$?
+          cat "$RUNNER_TEMP/planted.log"
+
+          if [ "$planted_status" -eq 0 ]; then
+            echo "::error::planted secret was not detected (scanner exited 0)"
+            exit 1
+          fi
+
+          if grep -q "0123456789abcdef" "$RUNNER_TEMP/planted.log"; then
+            echo "::error::detected secret value was printed despite --redact"
+            exit 1
+          fi
+
+          echo "Self-test passed: planted secret detected (exit $planted_status), output redacted, benign directory clean."
+
+      - name: Remove fixtures
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/gitleaks-planted" "$RUNNER_TEMP/gitleaks-clean"
+          rm -f "$RUNNER_TEMP/gitleaks" "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "$RUNNER_TEMP/gitleaks-checksums.txt" \
+            "$RUNNER_TEMP/planted.log" "$RUNNER_TEMP/clean.log"
+
+  database:
+    name: Database migrations, RLS, pgTAP and auth negatives
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Pinned to the CLI version the project is developed and verified against.
+      # The auth negative tests read the current API keys and JWT secret from
+      # `supabase status -o env`, which the older 2.26.9 pin did not expose.
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start local Supabase
+        run: supabase start
+
+      # `start` already applies migrations to a fresh volume; this makes the
+      # requirement explicit and catches a migration that fails to apply.
+      - name: Apply pending migrations
+        run: supabase migration up
+
+      # Runs every supabase/tests/**/*.sql file, including the profiles RLS
+      # matrix and the anon table-privilege guard (T8). The stack is local only.
+      - name: Run pgTAP tests
+        run: supabase test db
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Live authentication negative tests (T9): no token, forged signature and
+      # expired token must be rejected with 401, and the publishable key alone
+      # must return no profile rows. The test resolves its URL, key and JWT
+      # secret from `supabase status -o env` and fails rather than skips when the
+      # stack is unreachable, so it cannot pass without exercising the stack.
+      - name: Run authentication negative integration tests
+        run: npm run test:auth
+
+  shared-portability:
+    name: Shared module portability (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Deno version
+        run: deno --version
+
+      - name: Deno typecheck
+        run: deno check supabase/functions/_shared/schema/version.ts
+
+      - name: Deno lint
+        run: deno lint supabase/functions/_shared
+
+      - name: Deno format check
+        run: deno fmt --check supabase/functions/_shared

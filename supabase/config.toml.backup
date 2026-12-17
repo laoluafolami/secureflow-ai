@@ -1,0 +1,68 @@
+# SecureFlow AI — Supabase local configuration (architecture §2.1, §7.1, §7.3)
+#
+# Phase 0.2: project settings and the seven approved Edge Functions.
+# No function implementations exist yet; only their platform configuration.
+#
+# `app` is intentionally absent from api.schemas. It holds private tables and
+# SECURITY DEFINER helpers (for example app.is_member) and must never be
+# reachable through PostgREST.
+
+project_id = "secureflow-ai"
+
+# Local authentication only (Phase 1). The Vite dev server runs on port 5173.
+# Email confirmation is disabled so signup is deterministic in local dev and
+# tests. Hosted production confirmation settings are a separate decision and
+# are deliberately not inferred from this local block.
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = [
+  "http://localhost:5173",
+  "http://localhost:5173/**",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5173/**",
+]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+
+[studio]
+enabled = true
+port = 54323
+
+# verify_jwt = false means the function authenticates the caller itself, as its
+# first statement, through supabase/functions/_shared/auth.ts (architecture §2.1).
+[functions.ingest-token]
+verify_jwt = false
+
+[functions.ingest-scan]
+verify_jwt = false
+
+[functions.github-webhook]
+verify_jwt = false
+
+[functions.queue-worker]
+verify_jwt = false
+
+[functions.admin-maintenance]
+verify_jwt = false
+
+# Genuine end-user sessions are verified by the platform.
+[functions.ai-assist]
+verify_jwt = true
+
+[functions.org-membership]
+verify_jwt = true

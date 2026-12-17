@@ -1,0 +1,405 @@
+/* Authenticated workspace: header, identity and profile (plan T6). */
+
+.app-shell {
+  min-height: 100svh;
+  background:
+    radial-gradient(60% 45% at 85% 0%, var(--sf-accent-soft), transparent 65%),
+    radial-gradient(50% 40% at 0% 100%, var(--sf-accent-soft), transparent 70%),
+    var(--sf-bg);
+  animation: sf-fade-in 360ms var(--sf-ease-out) both;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem clamp(1rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--sf-line);
+  background: color-mix(in srgb, var(--sf-bg) 78%, transparent);
+  backdrop-filter: blur(14px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.app-header__mark {
+  color: var(--sf-accent);
+}
+
+.app-header__wordmark {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sf-text-strong);
+}
+
+.app-header__wordmark span {
+  color: var(--sf-accent);
+  font-family: var(--sf-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspace {
+  width: min(70rem, 100%);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 4vw, 3.25rem) clamp(1rem, 4vw, 3rem) 4rem;
+  display: grid;
+  gap: clamp(1.25rem, 2.4vw, 2rem);
+}
+
+.workspace__intro {
+  display: grid;
+  gap: 0.55rem;
+  max-width: 46rem;
+  animation: sf-rise 480ms var(--sf-ease-out) both;
+}
+
+.workspace__eyebrow {
+  color: var(--sf-accent);
+  font-family: var(--sf-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.workspace__intro h1 {
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--sf-text-strong);
+}
+
+.workspace__lede {
+  color: var(--sf-muted);
+  font-size: 0.96rem;
+  text-wrap: pretty;
+}
+
+/* Back navigation out of the standalone account page. The arrow points left,
+   so it slides left on hover instead of following `.text-link`'s forward cue. */
+.workspace__intro .text-link--back {
+  justify-self: start;
+  font-size: 0.82rem;
+}
+
+.workspace__intro .text-link--back:hover svg {
+  transform: translateX(-2px);
+}
+
+.workspace__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.35fr);
+  gap: clamp(1rem, 2vw, 1.4rem);
+  align-items: start;
+}
+
+.workspace__grid > * {
+  animation: sf-rise 540ms var(--sf-ease-out) both;
+}
+
+.workspace__grid > :nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.workspace__grid > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+/* Shared card surface. */
+.identity-card,
+.panel-card,
+.note-card {
+  position: relative;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-surface);
+  box-shadow: var(--sf-card-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.identity-card {
+  padding: clamp(1.4rem, 2.5vw, 1.9rem);
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+}
+
+.identity-card__portrait {
+  position: relative;
+  margin-bottom: 0.35rem;
+}
+
+.identity-card__monogram,
+.identity-card__portrait img {
+  display: grid;
+  place-items: center;
+  width: 4.1rem;
+  height: 4.1rem;
+  border-radius: 50%;
+  border: 1px solid var(--sf-line-strong);
+  background:
+    radial-gradient(80% 80% at 30% 20%, var(--sf-accent-soft), transparent 70%),
+    var(--sf-surface-raised);
+  color: var(--sf-accent);
+  font-family: var(--sf-font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  object-fit: cover;
+}
+
+.identity-card__pulse {
+  position: absolute;
+  right: 2px;
+  bottom: 4px;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--sf-success);
+  box-shadow: 0 0 0 3px var(--sf-surface-solid);
+  animation: sf-pulse 2.8s var(--sf-ease-out) infinite;
+}
+
+.identity-card__name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--sf-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.identity-card__email {
+  color: var(--sf-muted);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+
+.identity-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-pill);
+  background: var(--sf-accent-soft);
+  color: var(--sf-accent);
+  font-family: var(--sf-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.meta-list {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  margin-top: 0.9rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sf-line);
+}
+
+.meta-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.meta-list dt {
+  color: var(--sf-muted-dim);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meta-list dd {
+  color: var(--sf-text);
+  font-size: 0.84rem;
+  text-align: right;
+}
+
+.meta-list__mono {
+  font-family: var(--sf-font-mono);
+  font-size: 0.78rem !important;
+  color: var(--sf-muted) !important;
+}
+
+.panel-card {
+  padding: clamp(1.4rem, 2.5vw, 1.9rem);
+}
+
+.panel-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.panel-card__eyebrow {
+  color: var(--sf-accent);
+  font-family: var(--sf-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.panel-card__head h2 {
+  font-size: 1.2rem;
+  font-weight: 580;
+  letter-spacing: -0.02em;
+  color: var(--sf-text-strong);
+}
+
+.detail-list {
+  display: grid;
+  gap: 0;
+}
+
+.detail-list > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--sf-line);
+  align-items: baseline;
+}
+
+.detail-list dt {
+  color: var(--sf-muted-dim);
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.detail-list dd {
+  color: var(--sf-text);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.detail-list__url a {
+  color: var(--sf-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.detail-list__url a:hover {
+  border-bottom-color: currentColor;
+}
+
+.profile-form {
+  display: grid;
+  gap: 0.95rem;
+  animation: sf-rise 360ms var(--sf-ease-out) both;
+}
+
+.profile-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 0.35rem;
+}
+
+.save-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--sf-accent);
+  border-radius: var(--sf-radius-pill);
+  background: var(--sf-accent-soft);
+  color: var(--sf-accent);
+  font-size: 0.78rem;
+  font-weight: 560;
+  animation: sf-pop 420ms var(--sf-ease-out) both;
+}
+
+.note-card {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.9rem;
+  padding: 1.1rem 1.3rem;
+  background: var(--sf-surface-raised);
+}
+
+.note-card__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: var(--sf-radius-sm);
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface-solid);
+  color: var(--sf-accent);
+}
+
+.note-card h2 {
+  font-size: 0.95rem;
+  font-weight: 580;
+  color: var(--sf-text-strong);
+  margin-bottom: 0.15rem;
+}
+
+.note-card p {
+  color: var(--sf-muted);
+  font-size: 0.83rem;
+  max-width: 60rem;
+  text-wrap: pretty;
+}
+
+@media (max-width: 900px) {
+  .workspace__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .note-card {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header {
+    padding-inline: 1rem;
+  }
+
+  .app-header__actions .btn__label {
+    display: none;
+  }
+
+  .app-header__actions .btn {
+    padding-inline: 0.7rem;
+  }
+
+  .detail-list > div {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .identity-card__monogram,
+  .identity-card__portrait img {
+    width: 3.4rem;
+    height: 3.4rem;
+    font-size: 1.1rem;
+  }
+}

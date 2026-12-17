@@ -1,0 +1,617 @@
+/* Base layer: reset, typography, controls and shared motion (plan T6). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--sf-bg);
+  color: var(--sf-text);
+  font-family: var(--sf-font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition:
+    background-color 320ms var(--sf-ease-out),
+    color 320ms var(--sf-ease-out);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol,
+ul {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--sf-accent);
+  color: var(--sf-accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+  border-radius: var(--sf-radius-xs);
+}
+
+@keyframes sf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sf-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+/* ---------------------------------------------------------------- Buttons */
+
+.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--sf-text);
+  --btn-border: var(--sf-line-strong);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-size: 0.925rem;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform 160ms var(--sf-ease-out),
+    box-shadow 220ms var(--sf-ease-out),
+    border-color 220ms var(--sf-ease-out),
+    background-color 220ms var(--sf-ease-out),
+    color 220ms var(--sf-ease-out);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn__label {
+  position: relative;
+  z-index: 1;
+}
+
+.btn__icon {
+  display: inline-flex;
+  transition: transform 220ms var(--sf-ease-out);
+}
+
+.btn--primary {
+  --btn-border: transparent;
+  --btn-bg: linear-gradient(135deg, var(--sf-mint-300), var(--sf-mint-400) 55%, var(--sf-mint-500));
+  --btn-fg: var(--sf-accent-ink);
+  box-shadow: 0 10px 30px -16px var(--sf-glow);
+}
+
+:root[data-theme="light"] .btn--primary {
+  --btn-bg: linear-gradient(135deg, #0e8f74, #0a7d66 60%, #086554);
+  --btn-fg: #f4fffb;
+  box-shadow: 0 12px 26px -18px rgba(8, 101, 84, 0.7);
+}
+
+/* Light sweep across the primary button on hover — one deliberate detail. */
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 48%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  transition: transform 620ms var(--sf-ease-out);
+}
+
+.btn--primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+.btn--ghost {
+  --btn-bg: var(--sf-accent-soft);
+  --btn-border: var(--sf-line);
+  --btn-fg: var(--sf-accent);
+}
+
+.btn--quiet {
+  --btn-bg: transparent;
+  --btn-fg: var(--sf-muted);
+}
+
+.btn--danger {
+  --btn-bg: transparent;
+  --btn-fg: var(--sf-danger);
+  --btn-border: var(--sf-danger-line);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.btn--quiet:hover:not(:disabled) {
+  --btn-fg: var(--sf-text);
+  --btn-border: var(--sf-line);
+  --btn-bg: var(--sf-surface-raised);
+  transform: none;
+}
+
+.btn:hover:not(:disabled) .btn__icon {
+  transform: translateX(2px);
+}
+
+.btn:focus-visible {
+  outline-offset: 3px;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn__spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: sf-spin 720ms linear infinite;
+}
+
+/* ----------------------------------------------------------------- Fields */
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sf-muted);
+}
+
+.field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-input-bg);
+  color: var(--sf-text-strong);
+  transition:
+    border-color 200ms var(--sf-ease-out),
+    box-shadow 240ms var(--sf-ease-out),
+    background-color 200ms var(--sf-ease-out);
+}
+
+.field__input::placeholder {
+  color: var(--sf-muted-dim);
+}
+
+.field__input:hover:not(:disabled) {
+  border-color: var(--sf-line-strong);
+}
+
+.field__input:focus {
+  outline: none;
+  border-color: var(--sf-accent);
+  box-shadow: 0 0 0 4px var(--sf-accent-soft);
+}
+
+.field__input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.field__underline {
+  position: absolute;
+  left: 0.9rem;
+  right: 0.9rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--sf-accent) 12%,
+    var(--sf-accent) 88%,
+    transparent
+  );
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms var(--sf-ease-out);
+  pointer-events: none;
+}
+
+.field__control:focus-within .field__underline {
+  transform: scaleX(1);
+}
+
+.field__reveal {
+  position: absolute;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-xs);
+  background: transparent;
+  color: var(--sf-muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.field__reveal:hover {
+  color: var(--sf-text);
+}
+
+.field__hint {
+  font-size: 0.78rem;
+  color: var(--sf-muted-dim);
+}
+
+.field__error {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--sf-danger);
+  animation: sf-nudge 340ms var(--sf-ease-out);
+}
+
+.field--invalid .field__input {
+  border-color: var(--sf-danger-line);
+}
+
+.field--invalid .field__input:focus {
+  border-color: var(--sf-danger);
+  box-shadow: 0 0 0 4px var(--sf-danger-soft);
+}
+
+/* ----------------------------------------------------------------- Alerts */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--sf-danger-line);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-danger-soft);
+  color: var(--sf-danger);
+  font-size: 0.87rem;
+  animation:
+    sf-rise 260ms var(--sf-ease-out),
+    sf-nudge 380ms var(--sf-ease-out) 120ms;
+}
+
+.alert--info {
+  border-color: var(--sf-line);
+  background: var(--sf-accent-soft);
+  color: var(--sf-text);
+}
+
+.alert__glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-family: var(--sf-font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.alert__text {
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------ Theme toggle */
+
+/*
+ * Two equal slots, one thumb. The thumb is exactly one slot wide and moves by
+ * one slot plus the gap, so it is always centred under the active icon
+ * regardless of font size, zoom or viewport. Nothing here relies on a guessed
+ * pixel offset.
+ */
+.theme-toggle {
+  --toggle-slot: 1.7rem;
+  --toggle-gap: 0.12rem;
+  --toggle-pad: 0.2rem;
+
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: var(--toggle-slot) var(--toggle-slot);
+  align-items: center;
+  justify-items: center;
+  gap: var(--toggle-gap);
+  flex: 0 0 auto;
+  height: calc(var(--toggle-slot) + var(--toggle-pad) * 2 + 2px);
+  padding: var(--toggle-pad);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-radius-pill);
+  background: var(--sf-surface-raised);
+  color: var(--sf-muted-dim);
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--sf-ease-out),
+    background-color 200ms var(--sf-ease-out),
+    box-shadow 200ms var(--sf-ease-out),
+    transform 140ms var(--sf-ease-out);
+}
+
+.theme-toggle:hover {
+  border-color: var(--sf-line-strong);
+  background: var(--sf-surface-solid);
+  box-shadow: 0 6px 18px -14px var(--sf-glow);
+}
+
+.theme-toggle:active {
+  transform: scale(0.96);
+}
+
+.theme-toggle__thumb {
+  position: absolute;
+  top: var(--toggle-pad);
+  left: var(--toggle-pad);
+  width: var(--toggle-slot);
+  height: var(--toggle-slot);
+  border-radius: 50%;
+  background: var(--sf-accent-soft);
+  box-shadow: 0 0 0 1px var(--sf-accent) inset;
+  transition:
+    transform 300ms var(--sf-ease-out),
+    background-color 240ms var(--sf-ease-out);
+}
+
+.theme-toggle[aria-checked="true"] .theme-toggle__thumb {
+  transform: translateX(calc(var(--toggle-slot) + var(--toggle-gap)));
+}
+
+.theme-toggle__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--toggle-slot);
+  height: var(--toggle-slot);
+  color: var(--sf-muted-dim);
+  transition:
+    color 240ms var(--sf-ease-out),
+    transform 300ms var(--sf-ease-out);
+}
+
+.theme-toggle__option svg {
+  width: 1.02rem;
+  height: 1.02rem;
+}
+
+.theme-toggle__option--sun svg {
+  transform: rotate(-18deg) scale(0.92);
+  transition: transform 340ms var(--sf-ease-out);
+}
+
+.theme-toggle__option--moon svg {
+  transform: rotate(8deg) scale(0.92);
+  transition: transform 340ms var(--sf-ease-out);
+}
+
+.theme-toggle[aria-checked="false"] .theme-toggle__option--sun,
+.theme-toggle[aria-checked="true"] .theme-toggle__option--moon {
+  color: var(--sf-accent);
+}
+
+.theme-toggle[aria-checked="false"] .theme-toggle__option--sun svg,
+.theme-toggle[aria-checked="true"] .theme-toggle__option--moon svg {
+  transform: rotate(0deg) scale(1);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__thumb,
+  .theme-toggle__option,
+  .theme-toggle__option svg {
+    transition: none;
+  }
+}
+
+/*
+ * Theme cross-fade (View Transitions). `ThemeProvider` wraps the switch in
+ * `document.startViewTransition`, so the old and new themes cross-fade as one
+ * compositor-driven layer instead of every surface repainting in sequence.
+ * There is no half-themed frame: each snapshot is a complete theme.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--sf-ease-out);
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation-name: sf-theme-out;
+}
+
+::view-transition-new(root) {
+  animation-name: sf-theme-in;
+}
+
+@keyframes sf-theme-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sf-theme-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------- Route states */
+
+.route-state {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.9rem;
+  min-height: 70vh;
+  width: min(34rem, calc(100% - 3rem));
+  margin: 0 auto;
+  animation: sf-fade-in 320ms var(--sf-ease-out);
+}
+
+.route-state h1 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.02em;
+  color: var(--sf-text-strong);
+}
+
+.route-state p {
+  color: var(--sf-muted);
+}
+
+.route-state__loader {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--sf-muted);
+  font-family: var(--sf-font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.route-state__loader::before {
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 2px solid var(--sf-accent);
+  border-right-color: transparent;
+  animation: sf-spin 800ms linear infinite;
+}
+
+/* ---------------------------------------------------------- Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
