@@ -18,7 +18,6 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { AccountMenu } from "./AccountMenu";
 import { OrgSwitcher } from "./OrgSwitcher";
-import { PreviewBadge } from "./primitives";
 
 /**
  * The authenticated application shell.
@@ -29,8 +28,8 @@ import { PreviewBadge } from "./primitives";
  * fixed icon rail, and below 760 px it becomes an off-canvas drawer with a
  * focusable close control, Escape handling and body scroll locking.
  *
- * The footer states plainly that no GitHub installation is connected, so the
- * shell never implies live ingestion.
+ * The footer labels the workspace as authenticated; whether GitHub is
+ * connected is shown on the Repositories screen from real installation rows.
  */
 
 const SIDEBAR_STORAGE_KEY = "secureflow-sidebar";
@@ -229,7 +228,6 @@ export function DashboardShell() {
 
         <div className="sidebar__workspace" hidden={iconRail}>
           <OrgSwitcher />
-          <PreviewBadge>Preview</PreviewBadge>
         </div>
 
         <nav className="sidebar__nav" aria-label="Primary navigation">
@@ -294,8 +292,8 @@ export function DashboardShell() {
           <div className="sidebar__status">
             <span className="sidebar__status-dot" aria-hidden="true" />
             <div hidden={iconRail}>
-              <p>Preview workspace</p>
-              <span>GitHub not connected</span>
+              <p>Authenticated workspace</p>
+              <span>Live data · RLS scoped</span>
             </div>
           </div>
           <Link to="/settings" className="sidebar__user" aria-label="Account settings">
@@ -333,9 +331,6 @@ export function DashboardShell() {
           </div>
 
           <div className="topbar__actions">
-            <span className="topbar__preview" title="Preview workspace">
-              <span aria-hidden="true" /> Preview
-            </span>
             <ThemeToggle />
             <AccountMenu initials={initials(profile?.display_name ?? null, user?.email)} />
           </div>

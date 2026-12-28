@@ -1,19 +1,33 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FindingsPage } from "./FindingsPage";
+import { listFindings, transitionFinding } from "../../../lib/queries/findings";
+import type { Finding } from "../../../lib/schemas/finding";
 
-// The live findings panel needs an organisation context and queries; this
-// suite covers the preview table, so stub both (no org selected).
+const context = vi.hoisted(() => ({ role: "owner" as "owner" | "developer" | "viewer" }));
+
 vi.mock("../../organisations/OrganisationProvider", () => ({
   useOrganisation: () => ({
     status: "ready",
     memberships: [],
-    currentOrgId: null,
-    currentOrganisation: null,
-    currentMembership: null,
+    currentOrgId: "10000000-0000-4000-8000-000000000001",
+    currentOrganisation: {
+      id: "10000000-0000-4000-8000-000000000001",
+      name: "Personal workspace",
+      slug: "personal-workspace-ab12cd34",
+      is_personal: true,
+      created_by: "11111111-1111-4111-8111-111111111111",
+    },
+    currentMembership: {
+      org_id: "10000000-0000-4000-8000-000000000001",
+      user_id: "11111111-1111-4111-8111-111111111111",
+      role: context.role,
+      status: "active",
+    },
     error: null,
     selectOrganisation: vi.fn(),
     createOrganisation: vi.fn(),
@@ -27,115 +41,101 @@ vi.mock("../../../lib/queries/ai", () => ({
 }));
 
 vi.mock("../../../lib/queries/findings", () => ({
-  listFindings: vi.fn().mockResolvedValue([]),
+  listFindings: vi.fn(),
   transitionFinding: vi.fn(),
 }));
 
-function renderPage(path = "/findings") {
-  const view = render(
-    <MemoryRouter initialEntries={[path]}>
-      <FindingsPage />
-    </MemoryRouter>,
+const finding: Finding = {
+  id: "20000000-0000-4000-8000-000000000001",
+  org_id: "10000000-0000-4000-8000-000000000001",
+  project_id: "30000000-0000-4000-8000-000000000001",
+  scanner_id: "gitleaks",
+  rule_id: "generic-api-key",
+  category: "secret",
+  severity: "critical",
+  raw_severity: "critical",
+  confidence: "HIGH",
+  title: "Hardcoded deploy token",
+  status: "open",
+  first_seen_scan_id: "40000000-0000-4000-8000-000000000001",
+  last_seen_scan_id: "40000000-0000-4000-8000-000000000001",
+  resolved_at: null,
+  created_at: "2026-12-13T10:00:00.000Z",
+  updated_at: "2026-12-13T10:00:00.000Z",
+};
+
+function renderPage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={["/findings"]}>
+        <FindingsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
-  return { ...view, rows: () => view.container.querySelectorAll("tbody tr") };
 }
+
+beforeEach(() => {
+  context.role = "owner";
+  vi.mocked(listFindings).mockResolvedValue([finding]);
+  vi.mocked(transitionFinding).mockResolvedValue("fixed");
+});
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
 });
 
 describe("findings page", () => {
-  it("lists every preview finding and labels the data", () => {
-    const { rows } = renderPage();
-
-    expect(rows()).toHaveLength(12);
-    expect(screen.getByText(/Example findings/)).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Showing 12 of 12");
-  });
-
-  it("seeds the severity filter from the URL", () => {
-    const { rows } = renderPage("/findings?severity=critical");
-
-    expect(rows()).toHaveLength(3);
-    expect(
-      screen.getByRole("button", { name: /Critical/ }).getAttribute("aria-pressed"),
-    ).toBe("true");
-  });
-
-  it("seeds the search from a repository link", () => {
-    const { rows } = renderPage("/findings?repo=example-web");
-
-    expect(rows()).toHaveLength(4);
-    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("example-web");
-  });
-
-  it("filters by severity", () => {
-    const { rows } = renderPage();
-
-    fireEvent.click(screen.getByRole("button", { name: /^High/ }));
-    expect(rows()).toHaveLength(3);
-
-    fireEvent.click(screen.getByRole("button", { name: /^All/ }));
-    expect(rows()).toHaveLength(12);
-  });
-
-  it("searches across title, repository, rule and file", () => {
-    const { rows } = renderPage();
-    const search = screen.getByRole("searchbox");
-
-    fireEvent.change(search, { target: { value: "semgrep" } });
-    expect(rows()).toHaveLength(4);
-
-    fireEvent.change(search, { target: { value: "example-infra" } });
-    expect(rows()).toHaveLength(3);
-
-    fireEvent.change(search, { target: { value: "deploy.yml" } });
-    expect(rows()).toHaveLength(1);
-  });
-
-  it("shows an honest empty state and clears filters", () => {
-    const { rows } = renderPage();
-
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no-such-finding" } });
-
-    expect(rows()).toHaveLength(0);
-    expect(screen.getByRole("heading", { name: "No findings match these filters" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(rows()).toHaveLength(12);
-  });
-
-  it("opens a finding drawer with remediation guidance and closes on Escape", async () => {
-    const { rows } = renderPage();
-
-    const row = rows()[0] as HTMLElement;
-    fireEvent.click(
-      within(row).getByRole("button", { name: /Hardcoded deploy token/ }),
-    );
-
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toBeTruthy();
-    expect(within(dialog).getByText("Remediation guidance")).toBeTruthy();
-    expect(within(dialog).getByText(/Revoke the exposed token/)).toBeTruthy();
-    expect(within(dialog).getByText("CWE-798")).toBeTruthy();
-    expect(within(dialog).getByText(/Read-only preview/)).toBeTruthy();
-
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    // The panel plays a short exit animation, so removal is one frame-run later.
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
-  });
-
-  it("closes the drawer from its close control", async () => {
+  it("lists live findings and never shows preview data", async () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: /Hardcoded deploy token/ }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close details" }));
+    expect(await screen.findByText(/generic-api-key/)).toBeTruthy();
+    expect(screen.getByText(/Hardcoded deploy token/)).toBeTruthy();
+    expect(screen.queryByText(/Preview data/)).toBeNull();
+    expect(screen.queryByText(/Example findings/)).toBeNull();
+  });
+
+  it("shows an honest empty state when the organisation has no findings", async () => {
+    vi.mocked(listFindings).mockResolvedValue([]);
+    renderPage();
+
+    expect(await screen.findByText(/No findings yet/)).toBeTruthy();
+  });
+
+  it("transitions a finding through the audited RPC and reloads", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark fixed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm mark fixed" }));
 
     await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(transitionFinding).toHaveBeenCalledWith(finding, "fixed", "");
     });
+    await waitFor(() => {
+      expect(listFindings).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("requires a reason before accepting a risk", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Accept risk" }));
+    const confirm = screen.getByRole("button", { name: "Confirm accept risk" });
+    expect(confirm).toHaveProperty("disabled", true);
+
+    fireEvent.change(screen.getByLabelText("Transition reason"), {
+      target: { value: "Token rotated, temporary exposure" },
+    });
+    expect(confirm).toHaveProperty("disabled", false);
+  });
+
+  it("keeps viewers read-only", async () => {
+    context.role = "viewer";
+    renderPage();
+
+    expect(await screen.findByText(/generic-api-key/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mark fixed" })).toBeNull();
+    expect(screen.getByText(/Only organisation developers and above/)).toBeTruthy();
   });
 });

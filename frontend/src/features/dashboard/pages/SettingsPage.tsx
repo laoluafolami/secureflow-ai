@@ -10,7 +10,7 @@ import { TeamPanel } from "../../organisations/TeamPanel";
 import { PoliciesPanel } from "../../policies/PoliciesPanel";
 import { AuditPanel } from "../../reporting/ReportingPanels";
 import { ProfileForm } from "../../profile/ProfileForm";
-import { PageHeader, Panel, PreviewBadge } from "../components/primitives";
+import { PageHeader, Panel } from "../components/primitives";
 import type { Profile } from "../../../lib/schemas/profile";
 
 const THEME_OPTIONS: readonly {
@@ -215,7 +215,6 @@ export function SettingsPage() {
           className="span-12 org-panel"
           eyebrow="Organisation"
           title="Teams, roles and shared repositories"
-          meta={<PreviewBadge>Phase 2</PreviewBadge>}
         >
           <TeamPanel />
         </Panel>

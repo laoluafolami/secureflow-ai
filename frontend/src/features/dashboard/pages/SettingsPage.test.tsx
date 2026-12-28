@@ -41,6 +41,11 @@ vi.mock("../../../lib/queries/audit", () => ({
   listAuditLogs: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("../../../lib/queries/findings", () => ({
+  listFindings: vi.fn().mockResolvedValue([]),
+  transitionFinding: vi.fn(),
+}));
+
 vi.mock("../../../lib/queries/policies", () => ({
   listPolicies: vi.fn().mockResolvedValue([]),
   listPolicyEvaluations: vi.fn().mockResolvedValue([]),
@@ -93,6 +98,7 @@ vi.mock("../../../lib/queries/organisations", () => ({
   setMemberRole: vi.fn(),
   setMemberStatus: vi.fn(),
   transferOwnership: vi.fn(),
+  inviteOrganisationMember: vi.fn(),
 }));
 
 vi.mock("../../../lib/queries/profiles", () => ({
@@ -207,7 +213,6 @@ describe("settings", () => {
   it("shows the current organisation team with the signed-in owner", async () => {
     renderPage();
 
-    expect(screen.getByText("Phase 2")).toBeTruthy();
     expect(await screen.findByText(/11111111-1111-4111-8111-111111111111 \(you\)/)).toBeTruthy();
     expect(screen.getByText(/Personal workspace/)).toBeTruthy();
   });

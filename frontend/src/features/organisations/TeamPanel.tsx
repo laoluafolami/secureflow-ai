@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Alert } from "../../components/Alert";
 import { useAuth } from "../auth/AuthProvider";
 import { useOrganisation } from "./OrganisationProvider";
 import {
+  inviteOrganisationMember,
   listOrganisationMembers,
   setMemberRole,
   setMemberStatus,
@@ -45,6 +46,11 @@ export function TeamPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<AssignableRole>("developer");
+  const [inviting, setInviting] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!currentOrgId) return;
@@ -91,6 +97,35 @@ export function TeamPanel() {
     }
   }
 
+  async function invite(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!currentOrgId || inviting) return;
+    setInviting(true);
+    setInviteNotice(null);
+    setInviteError(null);
+    try {
+      const result = await inviteOrganisationMember(currentOrgId, {
+        email: inviteEmail,
+        role: inviteRole,
+      });
+      setInviteEmail("");
+      setInviteNotice(
+        result.invitation_sent
+          ? `Invitation email sent to ${result.email}. They appear below as invited.`
+          : `${result.email} already has an account and was added as invited. Activate their membership below once they are ready.`,
+      );
+      await load();
+    } catch (inviteFailure) {
+      setInviteError(
+        inviteFailure instanceof Error
+          ? inviteFailure.message
+          : "The invitation could not be sent. Try again.",
+      );
+    } finally {
+      setInviting(false);
+    }
+  }
+
   if (!currentOrgId || !currentOrganisation) {
     return <p className="settings-copy">No active organisation selected.</p>;
   }
@@ -103,6 +138,54 @@ export function TeamPanel() {
         Role and status changes are audited and enforced by the server.
       </p>
       {error ? <Alert>{error}</Alert> : null}
+      {isAdmin && !currentOrganisation.is_personal ? (
+        <form className="team-invite" onSubmit={(event) => void invite(event)}>
+          <p className="settings-copy">
+            Invite someone by email. New users receive a Supabase invitation
+            link; existing accounts are added as invited straight away.
+          </p>
+          {inviteError ? <Alert>{inviteError}</Alert> : null}
+          {inviteNotice ? <p className="settings-copy">{inviteNotice}</p> : null}
+          <label>
+            Email{" "}
+            <input
+              type="email"
+              required
+              maxLength={254}
+              value={inviteEmail}
+              disabled={inviting}
+              onChange={(event) => setInviteEmail(event.target.value)}
+              placeholder="teammate@example.com"
+            />
+          </label>{" "}
+          <label>
+            Role{" "}
+            <select
+              aria-label="Invitation role"
+              value={inviteRole}
+              disabled={inviting}
+              onChange={(event) =>
+                setInviteRole(event.target.value as AssignableRole)
+              }
+            >
+              {ASSIGNABLE_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </select>
+          </label>{" "}
+          <button type="submit" disabled={inviting || inviteEmail.trim() === ""}>
+            {inviting ? "Sending invitation…" : "Invite member"}
+          </button>
+        </form>
+      ) : null}
+      {currentOrganisation.is_personal && isAdmin ? (
+        <p className="settings-copy">
+          This is your personal single-user workspace. Create a team
+          organisation in the workspace switcher to invite members.
+        </p>
+      ) : null}
       {loading ? (
         <p className="settings-copy">Loading members…</p>
       ) : (

@@ -6,12 +6,15 @@ import {
   myMembershipRowSchema,
   organisationCreateSchema,
   organisationIdSchema,
+  organisationInviteInputSchema,
+  organisationInviteResultSchema,
   organisationMemberRowSchema,
   organisationNameSchema,
   userIdSchema,
   type AssignableRole,
   type AssignableStatus,
   type MyMembership,
+  type OrganisationInviteResult,
   type OrganisationMember,
 } from "../schemas/organisation";
 import { supabase } from "../supabaseClient";
@@ -323,4 +326,77 @@ export async function transferOwnership(
     { p_org: orgId, p_user: targetUserId },
     "transfer ownership in",
   );
+}
+
+const INVITE_ERROR_MESSAGES: Record<string, string> = {
+  personal_organisation:
+    "Personal workspaces are single-user. Create a team organisation to invite members.",
+  forbidden: "Only organisation admins and owners can invite members.",
+  already_member: "That email already belongs to a member of this organisation.",
+  email_already_registered:
+    "That email is registered but could not be added automatically. Ask them to sign in, then try again.",
+  invalid_email: "Enter a valid email address.",
+  invalid_role: "That role cannot be granted by invitation.",
+  organisation_not_found: "That organisation is no longer available.",
+};
+
+async function functionErrorCode(cause: unknown): Promise<string> {
+  const context = (cause as { context?: unknown } | null)?.context;
+  if (
+    typeof context === "object" &&
+    context !== null &&
+    "json" in context &&
+    typeof (context as Response).json === "function"
+  ) {
+    try {
+      const body = (await (context as Response).clone().json()) as {
+        error?: unknown;
+      };
+      if (typeof body.error === "string") return body.error;
+    } catch {
+      // Fall through to the generic message.
+    }
+  }
+  return "invite_failed";
+}
+
+/**
+ * Invites an email into a shared organisation through the org-membership
+ * Edge Function. The function re-checks the caller's admin/owner rank; this
+ * client only sends the request with the signed-in session.
+ */
+export async function inviteOrganisationMember(
+  orgId: string,
+  input: { readonly email: string; readonly role: AssignableRole },
+  client: SupabaseClient = supabase,
+): Promise<OrganisationInviteResult> {
+  if (!organisationIdSchema.safeParse(orgId).success) {
+    throw new OrganisationQueryError("invalid_input", "Invalid organisation.");
+  }
+  const parsed = organisationInviteInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw inputError(parsed.error);
+  }
+  await requireUserId(client);
+  const { data, error } = await client.functions.invoke("org-membership", {
+    body: {
+      org_id: orgId,
+      email: parsed.data.email,
+      role: parsed.data.role,
+    },
+  });
+  if (error) {
+    const code = await functionErrorCode(error);
+    throw new OrganisationQueryError(
+      "query_failed",
+      INVITE_ERROR_MESSAGES[code] ??
+        "The invitation could not be sent. Try again in a moment.",
+      { cause: error },
+    );
+  }
+  const result = organisationInviteResultSchema.safeParse(data);
+  if (!result.success) {
+    throw invalidDataError(result.error);
+  }
+  return result.data;
 }

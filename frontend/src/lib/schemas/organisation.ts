@@ -79,6 +79,20 @@ export const organisationCreateSchema = z.object({
   name: organisationNameSchema,
 });
 
+/** Response from the org-membership Edge Function. */
+export const organisationInviteResultSchema = z.object({
+  status: z.enum(["invited", "added"]),
+  user_id: userIdSchema,
+  email: z.string().email(),
+  role: assignableRoleSchema,
+  invitation_sent: z.boolean(),
+});
+
+export const organisationInviteInputSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address.").max(254),
+  role: assignableRoleSchema,
+});
+
 export const organisationRoleChangeSchema = z.object({
   role: assignableRoleSchema,
 });
@@ -97,3 +111,7 @@ export type OrganisationMemberStatus = z.infer<
 export type AssignableRole = z.infer<typeof assignableRoleSchema>;
 export type AssignableStatus = z.infer<typeof assignableStatusSchema>;
 export type OrganisationCreateInput = z.infer<typeof organisationCreateSchema>;
+export type OrganisationInviteInput = z.infer<typeof organisationInviteInputSchema>;
+export type OrganisationInviteResult = z.infer<
+  typeof organisationInviteResultSchema
+>;
