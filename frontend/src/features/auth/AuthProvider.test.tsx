@@ -275,6 +275,26 @@ describe("profile provisioning", () => {
     expect(result.current.profile).toBeNull();
   });
 
+  it("clears a revoked session locally and returns to sign-in", async () => {
+    fake.getSession.mockResolvedValue({
+      data: { session: sessionFor(USER_A) },
+      error: null,
+    });
+    fake.ensureProfile.mockRejectedValue(
+      new fake.ProfileQueryError(
+        "not_authenticated",
+        "Your session could not be verified. Sign in again.",
+      ),
+    );
+
+    const { result } = renderAuth();
+
+    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+    expect(fake.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(result.current.user).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it("ignores a late profile result from a previous user", async () => {
     const first = deferred<typeof ALICE>();
     const second = deferred<typeof BOB>();

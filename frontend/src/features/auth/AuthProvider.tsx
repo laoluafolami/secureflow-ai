@@ -134,6 +134,26 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
         if (!mountedRef.current || generation !== generationRef.current) {
           return;
         }
+        if (error instanceof ProfileQueryError && error.code === "not_authenticated") {
+          // A revoked or deleted account still has a cached local session.
+          // Drop it locally so the user reaches the sign-in form instead of a
+          // retry loop on the session-error screen.
+          await supabase.auth.signOut({ scope: "local" });
+          if (!mountedRef.current || generation !== generationRef.current) {
+            return;
+          }
+          generationRef.current += 1;
+          userIdRef.current = null;
+          queryClient.clear();
+          commit({
+            status: "unauthenticated",
+            session: null,
+            user: null,
+            profile: null,
+            error: null,
+          });
+          return;
+        }
         commit({
           status: "error",
           session,
