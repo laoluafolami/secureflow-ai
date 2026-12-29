@@ -216,7 +216,7 @@ async function exchangeOidcToken(supabaseUrl: string): Promise<{ token: string; 
     headers: { Authorization: `Bearer ${oidc.value}`, "Content-Type": "application/json" },
     body: "{}",
   });
-  if (res.status === 401) fail("SecureFlow rejected the OIDC token (401). Is the GitHub App installed on this repository?");
+  if (res.status === 401) fail("SecureFlow rejected the OIDC token (401). Is this repository linked to a SecureFlow project?");
   if (!res.ok) fail(`ingest-token exchange failed: ${res.status} ${await res.text()}`);
   const body = (await res.json()) as { access_token?: string; batch_size?: number };
   if (!body.access_token) fail("ingest-token exchange returned no access_token.");
@@ -243,12 +243,12 @@ async function postBatch(url: string, token: string, envelope: unknown, index: n
 
 export async function main(): Promise<void> {
   const startedAt = new Date().toISOString();
-  const supabaseUrl = getInput("supabase-url");
+  const supabaseUrl = getInput("supabase_url");
   if (!supabaseUrl) fail("input `supabase_url` is required.");
   const scannersInput = getInput("scanners", "gitleaks,semgrep");
   const selected = new Set(scannersInput.split(",").map((s) => s.trim()).filter(Boolean));
-  const semgrepConfig = getInput("semgrep-config", "auto");
-  const actionVersion = getInput("action-version", "0.1.0");
+  const semgrepConfig = getInput("semgrep_config", "auto");
+  const actionVersion = getInput("action_version", "0.1.0");
   const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
   const tmp = mkdtempSync(join(tmpdir(), "secureflow-"));
 
@@ -281,13 +281,13 @@ export async function main(): Promise<void> {
   // it survives a platform outage. Ingestion happens first so a failing
   // gate still leaves its evidence in the dashboard. A missing or invalid
   // bundle forces advisory (never blocks); enforcing failure exits 1.
-  const sarifFile = getInput("sarif-file");
+  const sarifFile = getInput("sarif_file");
   if (sarifFile) {
     writeFileSync(sarifFile, JSON.stringify(findingsToSarif(findings, actionVersion), null, 2));
     log(`SecureFlow: SARIF written to ${sarifFile}.`);
   }
   let policy: SecurityPolicy | null = null;
-  const policyJson = getInput("policy-json");
+  const policyJson = getInput("policy_json");
   if (policyJson) {
     try {
       policy = parsePolicy(JSON.parse(policyJson) as unknown);
