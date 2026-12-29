@@ -5,6 +5,7 @@ import {
   buildLocalAnswer,
   buildProviderMessages,
 } from "../_shared/ai/assistant.ts";
+import { corsPreflight, withCors } from "../_shared/cors.ts";
 
 /**
  * ai-assist (Phase 9): explain a finding and suggest remediation. Runs with
@@ -101,7 +102,7 @@ async function askProvider(
   }
 }
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
@@ -167,4 +168,10 @@ Deno.serve(async (req: Request) => {
     answer: buildLocalAnswer(finding, question),
     finding_id: findingId,
   });
+}
+
+Deno.serve(async (req: Request) => {
+  const preflight = corsPreflight(req);
+  if (preflight !== null) return preflight;
+  return withCors(req, await handle(req));
 });

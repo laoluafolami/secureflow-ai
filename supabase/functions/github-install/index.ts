@@ -11,6 +11,7 @@ import {
   selectRows,
 } from "../_shared/adminRest.ts";
 import { newInstallState, sha256Hex } from "../_shared/githubApp.ts";
+import { corsPreflight, withCors } from "../_shared/cors.ts";
 
 const ROLE_RANK: Record<string, number> = {
   viewer: 1,
@@ -20,7 +21,7 @@ const ROLE_RANK: Record<string, number> = {
   owner: 5,
 };
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   const appSlug = Deno.env.get("GITHUB_APP_SLUG");
   if (!appSlug) return jsonResponse({ error: "not configured" }, 500);
   if (req.method !== "POST") return jsonResponse({ error: "method" }, 405);
@@ -73,4 +74,10 @@ Deno.serve(async (req: Request) => {
   const url =
     `https://github.com/apps/${appSlug}/installations/new?state=${state}`;
   return jsonResponse({ url, expires_at: expiresAt });
+}
+
+Deno.serve(async (req: Request) => {
+  const preflight = corsPreflight(req);
+  if (preflight !== null) return preflight;
+  return withCors(req, await handle(req));
 });

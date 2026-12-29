@@ -4,6 +4,7 @@ import {
   selectRows,
 } from "../_shared/adminRest.ts";
 import { validateInviteRequest } from "../_shared/membership.ts";
+import { corsPreflight, withCors } from "../_shared/cors.ts";
 
 /**
  * org-membership: invite a user by email into a shared organisation.
@@ -207,7 +208,7 @@ async function auditInvite(
   });
 }
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
@@ -284,4 +285,10 @@ Deno.serve(async (req: Request) => {
     }
     return jsonResponse({ error: "invite_failed" }, 500);
   }
+}
+
+Deno.serve(async (req: Request) => {
+  const preflight = corsPreflight(req);
+  if (preflight !== null) return preflight;
+  return withCors(req, await handle(req));
 });
