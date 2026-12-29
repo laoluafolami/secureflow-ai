@@ -449,7 +449,7 @@ function fail(message) {
   process.exit(1);
 }
 function sha256Hex(value) {
-  return `sha256:${(0, import_node_crypto.createHash)("sha256").update(value).digest("hex")}`;
+  return (0, import_node_crypto.createHash)("sha256").update(value).digest("hex");
 }
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));

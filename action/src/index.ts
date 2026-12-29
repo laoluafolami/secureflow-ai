@@ -51,7 +51,7 @@ function fail(message: string): never {
 }
 
 function sha256Hex(value: string): string {
-  return `sha256:${createHash("sha256").update(value).digest("hex")}`;
+  return createHash("sha256").update(value).digest("hex");
 }
 
 function sleep(ms: number): Promise<void> {

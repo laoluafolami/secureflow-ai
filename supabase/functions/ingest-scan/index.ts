@@ -111,7 +111,7 @@ async function verifyIngestToken(
     new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["verify"],
+    ["sign"],
   );
   let signature: Uint8Array;
   try {
